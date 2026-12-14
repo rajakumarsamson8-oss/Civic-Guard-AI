@@ -120,10 +120,22 @@ def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
 
     try:
         image_base64 = base64.b64encode(image_bytes).decode("ascii")
+        image_data_uri = f"data:{mime_type or 'image/jpeg'};base64,{image_base64}"
 
+        # Cloudflare's current Vision API expects chat messages plus the
+        # image as a data URI in the top-level "image" field.
         payload = {
-            "prompt": prompt,
-            "image": image_base64,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You are a careful civic issue image inspector. Follow the user's instructions exactly."
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            "image": image_data_uri,
             "temperature": 0.2,
             "max_tokens": 700
         }
@@ -143,8 +155,8 @@ def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
                 "analyzed": False,
                 "error_code": "cloudflare_api_error",
                 "message": (
-                    f"Cloudflare returned HTTP {response.status_code}. "
-                    "Check your API token, account ID, model access and usage limits."
+                    f"Cloudflare returned HTTP {response.status_code}: "
+                    f"{response.text[:1000]}"
                 )
             }
 
