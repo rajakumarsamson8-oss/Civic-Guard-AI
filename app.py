@@ -19,11 +19,14 @@ def create_app(test_config=None):
     app = Flask(__name__, template_folder="templates", static_folder="static")
 
     base_dir = os.path.abspath(os.path.dirname(__file__))
-    upload_dir = os.path.join(base_dir, "uploads")
+    # Vercel's project directory is read-only. Use /tmp for temporary runtime files.
+    runtime_dir = "/tmp/civic-guard-ai" if os.environ.get("VERCEL") == "1" else base_dir
+    upload_dir = os.path.join(runtime_dir, "uploads")
     os.makedirs(upload_dir, exist_ok=True)
 
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or os.urandom(32).hex()
-    app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL") or f"sqlite:///{os.path.join(base_dir, 'civic_guard.db')}"
+    default_db_path = os.path.join(runtime_dir, "civic_guard.db")
+    app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL") or f"sqlite:///{default_db_path}"
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["UPLOAD_FOLDER"] = upload_dir
     app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_UPLOAD_MB", "8")) * 1024 * 1024
