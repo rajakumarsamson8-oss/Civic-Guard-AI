@@ -1,4 +1,4 @@
-"""Local Ollama LLaVA civic issue detection service."""
+"""Cloudflare Workers AI Llama Vision civic issue detection service."""
 
 import base64
 import json
@@ -7,6 +7,9 @@ import re
 import requests
 
 from translations import SUPPORTED_CATEGORIES
+
+
+MODEL_ID = "@cf/meta/llama-3.2-11b-vision-instruct"
 
 
 def _normalize_category(raw):
@@ -68,13 +71,23 @@ def _extract_json_block(text):
 
 
 def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
-    """Analyze a civic issue image using local Ollama LLaVA."""
+    """Analyze a civic issue image using Cloudflare Workers AI."""
 
-    model_name = os.environ.get("OLLAMA_MODEL", "llava:7b").strip()
-    ollama_url = os.environ.get(
-        "OLLAMA_URL",
-        "http://localhost:11434/api/generate"
+    account_id = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+
+    # Supports either variable name in Render.
+    api_token = (
+        os.environ.get("CLOUDFLARE_AUTH_TOKEN")
+        or os.environ.get("CLOUDFLARE_API_TOKEN")
+        or ""
     ).strip()
+
+    if not account_id or not api_token:
+        return {
+            "analyzed": False,
+            "error_code": "cloudflare_configuration_missing",
+            "message": "Cloudflare Account ID or API token is not configured."
+        }
 
     if language == "ta":
         language_instruction = (
@@ -100,43 +113,62 @@ def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
         "otherwise use null. Do not include Markdown."
     )
 
+    endpoint = (
+        f"https://api.cloudflare.com/client/v4/accounts/"
+        f"{account_id}/ai/run/{MODEL_ID}"
+    )
+
     try:
         image_base64 = base64.b64encode(image_bytes).decode("ascii")
 
         payload = {
-            "model": model_name,
             "prompt": prompt,
-            "images": [image_base64],
-            "stream": False,
-            "options": {
-                "temperature": 0.2
-            }
+            "image": image_base64,
+            "temperature": 0.2,
+            "max_tokens": 700
         }
 
         response = requests.post(
-            ollama_url,
+            endpoint,
+            headers={
+                "Authorization": f"Bearer {api_token}",
+                "Content-Type": "application/json"
+            },
             json=payload,
-            timeout=180
+            timeout=120
         )
 
         if response.status_code != 200:
             return {
                 "analyzed": False,
-                "error_code": "ollama_api_error",
+                "error_code": "cloudflare_api_error",
                 "message": (
-                    f"Ollama returned HTTP {response.status_code}. "
-                    "Check Ollama and the installed model."
+                    f"Cloudflare returned HTTP {response.status_code}. "
+                    "Check your API token, account ID, model access and usage limits."
                 )
             }
 
         body = response.json()
-        raw_text = body.get("response", "").strip()
+
+        if not body.get("success", True):
+            return {
+                "analyzed": False,
+                "error_code": "cloudflare_model_error",
+                "message": "Cloudflare could not complete image analysis."
+            }
+
+        result = body.get("result") or {}
+        raw_text = (
+            result.get("response")
+            or body.get("response")
+            or ""
+        ).strip()
 
         if not raw_text:
             return {
                 "analyzed": False,
                 "error_code": "empty_ai_response",
-                "message": "Ollama returned an empty image analysis."
+                "message": "Cloudflare returned an empty image analysis."
             }
 
         parsed = _extract_json_block(raw_text)
@@ -150,7 +182,9 @@ def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
         ):
             confidence = None
 
-        severity = str(parsed.get("severity_hint") or "").upper().strip()
+        severity = str(
+            parsed.get("severity_hint") or ""
+        ).upper().strip()
 
         if severity not in ("LOW", "MEDIUM", "HIGH", "CRITICAL"):
             severity = None
@@ -158,12 +192,15 @@ def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
         return {
             "analyzed": True,
             "detected_issue": str(
-                parsed.get("detected_issue") or "Civic issue not clearly identified"
+                parsed.get("detected_issue")
+                or "Civic issue not clearly identified"
             ).strip(),
             "suggested_category": _normalize_category(
                 parsed.get("suggested_category")
             ),
-            "description": str(parsed.get("description") or "").strip(),
+            "description": str(
+                parsed.get("description") or ""
+            ).strip(),
             "recommended_action": str(
                 parsed.get("recommended_action") or ""
             ).strip(),
@@ -177,30 +214,23 @@ def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
             )
         }
 
-    except requests.ConnectionError:
-        return {
-            "analyzed": False,
-            "error_code": "ollama_not_running",
-            "message": "Cannot connect to Ollama. Make sure Ollama is running."
-        }
-
     except requests.Timeout:
         return {
             "analyzed": False,
-            "error_code": "ollama_timeout",
+            "error_code": "cloudflare_timeout",
             "message": "Image analysis took too long. Please try again."
         }
 
-    except requests.RequestException as exc:
+    except requests.RequestException:
         return {
             "analyzed": False,
-            "error_code": "network_error",
-            "message": f"Could not reach Ollama: {exc}"
+            "error_code": "cloudflare_network_error",
+            "message": "Could not connect to Cloudflare Workers AI."
         }
 
     except (ValueError, KeyError, TypeError) as exc:
         return {
             "analyzed": False,
             "error_code": "parse_error",
-            "message": f"Unable to parse Ollama Vision output: {exc}"
+            "message": f"Unable to parse Cloudflare Vision output: {exc}"
         }
