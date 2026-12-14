@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+{% block title %}Report a Complaint{% endblock %}
+{% block header_title %}<span data-i18n="nav_report">Report a Complaint</span>{% endblock %}
+
+{% block head_extra %}
+{% if google_maps_api_key %}
+<script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=places" async defer></script>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;">
+  <h1 class="gradient-heading page-title" data-i18n="report_title">Report a Civic Complaint</h1>
+  <p class="page-subtitle" data-i18n="report_subtitle">Upload a photo, capture GPS location, let AI inspect severity, and check for nearby duplicates.</p>
+</div>
+
+{% if not current_user %}
+<div class="alert-banner warning" style="margin-bottom:20px;">
+  <div>
+    <strong>Authentication required to submit:</strong> Please <a href="/login" style="color:var(--accent-cyan);text-decoration:underline;">sign in</a> or <a href="/register" style="color:var(--accent-cyan);text-decoration:underline;">create a citizen account</a> to file complaints and earn Civic Points.
+  </div>
+</div>
+{% endif %}
+
+<form id="complaintForm" class="grid-2" enctype="multipart/form-data">
+  <!-- Left Column: Details & AI Photo Upload -->
+  <div class="glass-card">
+    <h2 style="font-size:1.1rem;margin-bottom:16px;">1. Issue Evidence &amp; Details</h2>
+
+    <div class="form-group">
+      <label class="form-label" data-i18n="label_photo">Evidence Photograph</label>
+      <label class="upload-dropzone" id="reportDropzone" for="reportPhotoInput">
+        <input id="reportPhotoInput" name="photo" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        <div style="font-weight:600;margin-bottom:4px;" data-i18n="ai_upload_prompt">Drop an image here or click to browse (JPG, PNG, WEBP up to 8 MB)</div>
+        <div style="font-size:0.8rem;color:var(--text-muted);">Uploaded photo can be analyzed by Gemini Vision before submission</div>
+      </label>
+      <div id="reportPhotoPreviewWrap" style="display:none;margin-top:12px;">
+        <img id="reportPhotoPreview" alt="Uploaded evidence preview" style="max-height:220px;border-radius:14px;border:1px solid var(--glass-border);width:100%;object-fit:cover;" />
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <button id="analyzeAiBtn" type="button" class="btn btn-primary btn-sm">
+        <span data-i18n="btn_analyze_ai">Analyze with Civic Guard AI</span>
+      </button>
+      <span id="aiAnalyzeStatus" style="font-size:0.82rem;color:var(--text-secondary);align-self:center;"></span>
+    </div>
+    <div id="aiScanBar" class="ai-scanning-bar" style="display:none;margin-bottom:14px;"></div>
+
+    <!-- AI Review Panel (Editable by Citizen) -->
+    <div id="aiReviewPanel" class="glass-card" style="display:none;padding:16px;margin-bottom:16px;border-color:var(--glass-border-glow);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="color:var(--accent-cyan);font-size:0.92rem;">AI Analysis Suggestion (Editable)</strong>
+        <span id="aiConfidenceBadge" class="badge badge-progress" style="display:none;"></span>
+      </div>
+      <div id="aiDetectedSummary" style="font-size:0.88rem;margin-bottom:8px;"></div>
+      <div id="aiSeverityBox" style="margin-bottom:8px;"></div>
+      <div style="font-size:0.78rem;color:var(--text-muted);" data-i18n="ai_disclaimer">
+        AI severity and category are advisory suggestions. You may review and edit before submitting.
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="complaintTitle" data-i18n="label_title">Issue Title</label>
+      <input id="complaintTitle" name="title" class="form-control" type="text" required minlength="4" maxlength="160" placeholder="e.g. Deep pothole near Anna Nagar main junction" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="complaintCategory" data-i18n="label_category">Complaint Category</label>
+      <select id="complaintCategory" name="category" class="form-select" required>
+        <option value="Potholes and damaged roads" data-i18n="cat_pothole">Potholes and damaged roads</option>
+        <option value="Garbage accumulation" data-i18n="cat_garbage">Garbage accumulation</option>
+        <option value="Water leakage" data-i18n="cat_water">Water leakage</option>
+        <option value="Drainage problems" data-i18n="cat_drainage">Drainage problems</option>
+        <option value="Broken streetlights" data-i18n="cat_streetlight">Broken streetlights</option>
+        <option value="Damaged public infrastructure" data-i18n="cat_infra">Damaged public infrastructure</option>
+        <option value="Other civic issues" data-i18n="cat_other">Other civic issues</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="complaintDescription" data-i18n="label_description">Detailed Description</label>
+      <textarea id="complaintDescription" name="description" class="form-textarea" required minlength="10" placeholder="Describe the problem, landmark, safety hazard, or how long it has persisted..."></textarea>
+    </div>
+  </div>
+
+  <!-- Right Column: GPS Location, Duplicate Check & Submit -->
+  <div class="glass-card">
+    <h2 style="font-size:1.1rem;margin-bottom:16px;">2. GPS Location &amp; Duplicate Check</h2>
+
+    <div class="alert-banner" style="margin-bottom:14px;">
+      <span data-i18n="gps_permission_note">Location is accessed only when you click Detect GPS and grant browser permission.</span>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <button id="detectGpsBtn" type="button" class="btn btn-glass btn-sm">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
+        <span data-i18n="btn_detect_gps">Detect My GPS Location</span>
+      </button>
+      <button id="manualLocationToggle" type="button" class="btn btn-glass btn-sm">Enter / Adjust Manually</button>
+    </div>
+
+    <div class="grid-2" style="gap:12px;">
+      <div class="form-group">
+        <label class="form-label" for="latInput">Latitude</label>
+        <input id="latInput" name="latitude" class="form-control" type="number" step="any" required placeholder="e.g. 13.0827" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="lngInput">Longitude</label>
+        <input id="lngInput" name="longitude" class="form-control" type="number" step="any" required placeholder="e.g. 80.2707" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="addressInput">Location Address (Optional / Reverse Geocoded)</label>
+      <input id="addressInput" name="address" class="form-control" type="text" placeholder="Street, Ward, Landmark, City" />
+      <div id="geocodeStatus" style="font-size:0.78rem;color:var(--text-muted);"></div>
+    </div>
+
+    <div id="reportPickerMap" style="height:220px;border-radius:14px;border:1px solid var(--glass-border);background:var(--input-bg);display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;margin-bottom:16px;">
+      <div style="color:var(--text-secondary);font-size:0.86rem;">
+        Click "Detect My GPS Location" or enter coordinates to preview location.
+      </div>
+    </div>
+
+    <!-- Duplicate Check Panel -->
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <button id="checkDuplicatesBtn" type="button" class="btn btn-glass btn-sm" data-i18n="btn_check_duplicates">Check Nearby Duplicates</button>
+    </div>
+
+    <div id="duplicateWarningBox" class="alert-banner warning" style="display:none;flex-direction:column;margin-bottom:16px;"></div>
+
+    <input type="hidden" id="aiAnalysisPayload" name="ai_analysis_json" value="" />
+    <input type="hidden" id="forceSubmitInput" name="force_submit" value="false" />
+
+    <button id="submitComplaintBtn" type="submit" class="btn btn-primary" style="width:100%;">
+      <span data-i18n="btn_submit_complaint">Submit Complaint</span>
+    </button>
+  </div>
+</form>
+
+<!-- Submission Success Celebration Modal -->
+<div id="reportSuccessModal" class="modal-backdrop">
+  <div class="glass-card modal-panel" style="max-width:460px;text-align:center;">
+    <div class="brand-orb" style="width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:linear-gradient(135deg,#14B8A6,#10B981);">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <h2 class="gradient-heading" style="font-size:1.45rem;margin-bottom:8px;">Complaint Registered</h2>
+    <p id="reportSuccessDetails" style="color:var(--text-secondary);margin-bottom:18px;font-size:0.93rem;"></p>
+    <a href="/reports" class="btn btn-primary" style="width:100%;">Track in My Reports</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const dropzone = document.getElementById("reportDropzone");
+  const photoInput = document.getElementById("reportPhotoInput");
+  const previewWrap = document.getElementById("reportPhotoPreviewWrap");
+  const previewImg = document.getElementById("reportPhotoPreview");
+  const latInput = document.getElementById("latInput");
+  const lngInput = document.getElementById("lngInput");
+  const addressInput = document.getElementById("addressInput");
+  const geocodeStatus = document.getElementById("geocodeStatus");
+  const dupBox = document.getElementById("duplicateWarningBox");
+
+  ["dragenter", "dragover"].forEach((ev) => {
+    dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+  });
+  ["dragleave", "drop"].forEach((ev) => {
+    dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove("dragover"); });
+  });
+  dropzone.addEventListener("drop", (e) => {
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      photoInput.files = e.dataTransfer.files;
+      photoInput.dispatchEvent(new Event("change"));
+    }
+  });
+
+  try {
+    const prefill = sessionStorage.getItem("cg_ai_prefill");
+    if (prefill) {
+      const parsed = JSON.parse(prefill);
+      sessionStorage.removeItem("cg_ai_prefill");
+      if (parsed.suggested_category) document.getElementById("complaintCategory").value = parsed.suggested_category;
+      if (parsed.description) document.getElementById("complaintDescription").value = parsed.description;
+      if (parsed.detected_issue) document.getElementById("complaintTitle").value = parsed.detected_issue;
+      document.getElementById("aiAnalysisPayload").value = JSON.stringify(parsed);
+      window.CG_UI.showToast("Loaded AI analysis suggestions. Review and attach photo + GPS.", "info");
+    }
+  } catch (_) {}
+
+  photoInput.addEventListener("change", () => {
+    const file = photoInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      previewImg.src = e.target.result;
+      previewWrap.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("analyzeAiBtn").addEventListener("click", async () => {
+    const file = photoInput.files[0];
+    const desc = document.getElementById("complaintDescription").value.trim();
+    if (!file && !desc) {
+      window.CG_UI.showToast("Upload a photo or enter a description first.", "warning");
+      return;
+    }
+    const statusEl = document.getElementById("aiAnalyzeStatus");
+    const scanBar = document.getElementById("aiScanBar");
+    statusEl.innerHTML = `<span class="spinner"></span> Analyzing...`;
+    scanBar.style.display = "block";
+
+    try {
+      const formData = new FormData();
+      if (file) formData.append("photo", file);
+      formData.append("description", desc);
+      formData.append("category", document.getElementById("complaintCategory").value);
+      formData.append("language", window.CG_I18N.getLanguage());
+
+      const res = await fetch("/api/analysis/inspect", { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "AI analysis unavailable");
+
+      statusEl.textContent = "Analysis complete";
+      const panel = document.getElementById("aiReviewPanel");
+      panel.style.display = "block";
+
+      const imgRes = data.image_analysis || {};
+      const sevRes = data.severity_analysis || {};
+      document.getElementById("aiAnalysisPayload").value = JSON.stringify(data);
+
+      const confBadge = document.getElementById("aiConfidenceBadge");
+      if (typeof imgRes.confidence === "number") {
+        confBadge.textContent = `Confidence: ${Math.round(imgRes.confidence * 100)}%`;
+        confBadge.style.display = "inline-flex";
+      } else {
+        confBadge.style.display = "none";
+      }
+
+      if (imgRes.analyzed) {
+        if (imgRes.suggested_category) {
+          document.getElementById("complaintCategory").value = imgRes.suggested_category;
+        }
+        if (imgRes.detected_issue && !document.getElementById("complaintTitle").value.trim()) {
+          document.getElementById("complaintTitle").value = imgRes.detected_issue;
+        }
+        if (imgRes.description && !desc) {
+          document.getElementById("complaintDescription").value = imgRes.description;
+        }
+      }
+
+      document.getElementById("aiDetectedSummary").innerHTML = imgRes.analyzed
+        ? `<div><strong>Detected:</strong> ${window.CG_UI.escapeHtml(imgRes.detected_issue)}</div>
+           <div style="color:var(--text-secondary);margin-top:4px;">${window.CG_UI.escapeHtml(imgRes.description)}</div>
+           <div style="color:var(--accent-teal);margin-top:4px;"><strong>Action:</strong> ${window.CG_UI.escapeHtml(imgRes.recommended_action)}</div>`
+        : `<div style="color:var(--status-warning);">${window.CG_UI.escapeHtml(imgRes.message || "Image not analyzed by AI vision.")}</div>`;
+
+      document.getElementById("aiSeverityBox").innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>Suggested Severity:</span> ${window.CG_UI.severityBadge(sevRes.severity)}
+          <span style="font-size:0.82rem;color:var(--text-secondary);">Priority: ${window.CG_UI.escapeHtml(sevRes.suggested_priority || "Normal")}</span>
+        </div>
+        <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">${window.CG_UI.escapeHtml(sevRes.reason || "")}</div>
+      `;
+    } catch (err) {
+      statusEl.textContent = "";
+      window.CG_UI.showToast(err.message, "error");
+    } finally {
+      scanBar.style.display = "none";
+    }
+  });
+
+  let pickerMap = null;
+  let pickerMarker = null;
+
+  function updateMapPreview(lat, lng) {
+    const box = document.getElementById("reportPickerMap");
+    if (window.google && window.google.maps) {
+      if (!pickerMap) {
+        box.innerHTML = "";
+        pickerMap = new google.maps.Map(box, {
+          center: { lat, lng },
+          zoom: 16,
+          mapTypeControl: false
+        });
+        pickerMarker = new google.maps.Marker({
+          position: { lat, lng },
+          map: pickerMap,
+          draggable: true
+        });
+        pickerMarker.addListener("dragend", () => {
+          const pos = pickerMarker.getPosition();
+          latInput.value = pos.lat().toFixed(6);
+          lngInput.value = pos.lng().toFixed(6);
+          reverseGeocode(pos.lat(), pos.lng());
+        });
+      } else {
+        pickerMap.setCenter({ lat, lng });
+        pickerMarker.setPosition({ lat, lng });
+      }
+    } else {
+      box.innerHTML = `<div><strong>Selected Coordinates:</strong><br>${lat.toFixed(6)}, ${lng.toFixed(6)}<br><span style="font-size:0.78rem;color:var(--text-muted);">Configure GOOGLE_MAPS_API_KEY in .env for interactive draggable map pin</span></div>`;
+    }
+  }
+
+  async function reverseGeocode(lat, lng) {
+    geocodeStatus.textContent = "Checking reverse geocoding...";
+    try {
+      const data = await window.CG_UI.apiJson(`/api/location/reverse-geocode?lat=${lat}&lng=${lng}`);
+      if (data.configured && data.address) {
+        addressInput.value = data.address;
+        geocodeStatus.textContent = "Address resolved via Google Geocoding API";
+      } else {
+        geocodeStatus.textContent = data.message || "Reverse geocoding not configured; enter landmark manually.";
+      }
+    } catch (err) {
+      geocodeStatus.textContent = "Reverse geocoding unavailable; you may enter address manually.";
+    }
+  }
+
+  document.getElementById("detectGpsBtn").addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      window.CG_UI.showToast("Browser Geolocation not supported. Please enter coordinates manually.", "warning");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        latInput.value = lat.toFixed(6);
+        lngInput.value = lng.toFixed(6);
+        updateMapPreview(lat, lng);
+        reverseGeocode(lat, lng);
+        window.CG_UI.showToast("GPS coordinates captured!", "success");
+      },
+      () => {
+        window.CG_UI.showToast("Location permission denied or unavailable. Please enter coordinates manually.", "warning");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+
+  document.getElementById("manualLocationToggle").addEventListener("click", () => {
+    latInput.focus();
+    window.CG_UI.showToast("Enter Latitude and Longitude manually, then click outside to preview.", "info");
+  });
+
+  [latInput, lngInput].forEach((inp) => {
+    inp.addEventListener("change", () => {
+      const lat = parseFloat(latInput.value);
+      const lng = parseFloat(lngInput.value);
+      if (!isNaN(lat) && !isNaN(lng)) updateMapPreview(lat, lng);
+    });
+  });
+
+  async function runDuplicateCheck() {
+    const lat = parseFloat(latInput.value);
+    const lng = parseFloat(lngInput.value);
+    if (isNaN(lat) || isNaN(lng)) {
+      window.CG_UI.showToast("Provide GPS or manual latitude/longitude before checking duplicates.", "warning");
+      return null;
+    }
+    const payload = {
+      category: document.getElementById("complaintCategory").value,
+      description: document.getElementById("complaintDescription").value.trim(),
+      latitude: lat,
+      longitude: lng
+    };
+    const data = await window.CG_UI.apiJson("/api/complaints/check-duplicates", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (data.duplicates && data.duplicates.length > 0) {
+      dupBox.style.display = "flex";
+      dupBox.innerHTML = `
+        <div style="font-weight:700;">${window.CG_UI.escapeHtml(data.warning_message)}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;width:100%;margin-top:8px;">
+          ${data.duplicates.map(d => `
+            <div style="padding:10px;border-radius:10px;background:rgba(5,8,20,0.45);border:1px solid var(--glass-border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <strong>${window.CG_UI.escapeHtml(d.reference_id)}</strong> · ${window.CG_UI.escapeHtml(d.title)}
+                <div style="font-size:0.8rem;color:var(--text-secondary);">Distance: ${d.distance_meters} m away · Similarity: ${Math.round(d.similarity * 100)}%</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${window.CG_UI.statusBadge(d.status)}
+                <a href="/map?ref=${encodeURIComponent(d.reference_id)}" class="btn btn-glass btn-sm">View</a>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="font-size:0.82rem;margin-top:8px;">
+          If this is a separate issue, click Submit Complaint again to proceed anyway.
+        </div>
+      `;
+      document.getElementById("forceSubmitInput").value = "true";
+    } else {
+      dupBox.style.display = "none";
+      window.CG_UI.showToast("No nearby duplicate complaints found.", "success");
+    }
+    return data;
+  }
+
+  document.getElementById("checkDuplicatesBtn").addEventListener("click", () => {
+    runDuplicateCheck().catch(err => window.CG_UI.showToast(err.message, "error"));
+  });
+
+  document.getElementById("complaintForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("submitComplaintBtn");
+    btn.disabled = true;
+    try {
+      const formData = new FormData(e.target);
+      const res = await fetch("/api/complaints", { method: "POST", body: formData });
+      const data = await res.json();
+      if (res.status === 409 && data.possible_duplicates) {
+        document.getElementById("forceSubmitInput").value = "true";
+        dupBox.style.display = "flex";
+        dupBox.innerHTML = `<strong>${window.CG_UI.escapeHtml(data.warning_message)}</strong><div style="font-size:0.84rem;margin-top:6px;">Click Submit Complaint again if this is a separate issue.</div>`;
+        window.CG_UI.showToast("Possible nearby duplicate detected. Review warning before confirming.", "warning");
+        return;
+      }
+      if (!res.ok) throw new Error(data.error || "Failed to submit complaint");
+      document.getElementById("reportSuccessDetails").textContent =
+        `Reference ID ${data.complaint.reference_id} has been logged and assigned advisory severity ${data.complaint.effective_severity}. You earned +${data.points_awarded || 0} Civic Points!`;
+      document.getElementById("reportSuccessModal").classList.add("open");
+    } catch (err) {
+      window.CG_UI.showToast(err.message, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Civic AI Chatbot{% endblock %}
+{% block header_title %}<span data-i18n="nav_chatbot">Civic AI Chatbot</span>{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;">
+  <h1 class="gradient-heading page-title" data-i18n="chatbot_title">Civic AI Assistant</h1>
+  <p class="page-subtitle" data-i18n="chatbot_subtitle">Ask in English or Tamil (தமிழ்) about reporting, categories, status tracking, or civic guidelines.</p>
+</div>
+
+<div class="grid-2" style="grid-template-columns:1fr 2fr;">
+  <div class="glass-card">
+    <h2 style="font-size:1.05rem;margin-bottom:12px;">Quick Bilingual Prompts</h2>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button type="button" class="btn btn-glass btn-sm quick-prompt" style="justify-content:flex-start;text-align:left;white-space:normal;">
+        How do I report a pothole or broken streetlight?
+      </button>
+      <button type="button" class="btn btn-glass btn-sm quick-prompt" style="justify-content:flex-start;text-align:left;white-space:normal;">
+        சாலை குழி மற்றும் குப்பை புகார் எவ்வாறு பதிவு செய்வது?
+      </button>
+      <button type="button" class="btn btn-glass btn-sm quick-prompt" style="justify-content:flex-start;text-align:left;white-space:normal;">
+        How do Civic Points and Before/After verification work?
+      </button>
+      <button type="button" class="btn btn-glass btn-sm quick-prompt" style="justify-content:flex-start;text-align:left;white-space:normal;">
+        Check status of my recent complaints
+      </button>
+    </div>
+  </div>
+
+  <div class="glass-card" style="display:flex;flex-direction:column;height:560px;padding:0;overflow:hidden;">
+    <div class="chat-header">
+      <div>
+        <strong>CIVIC GUARD AI · Gemini Bilingual Assistant</strong>
+        <div style="font-size:0.78rem;color:var(--accent-cyan);">English &amp; தமிழ் · Connected to Complaint Status Lookup</div>
+      </div>
+    </div>
+    <div id="fullChatMessages" class="chat-messages">
+      <div class="chat-bubble bot">
+        Hello / வணக்கம்! I am Civic Guard AI. Ask me how to report civic issues, choose categories, check complaint status by reference ID (like CG-2026-0001), or learn about Civic Points.
+      </div>
+    </div>
+    <form id="fullChatForm" class="chat-input-bar">
+      <input id="fullChatInput" class="form-control" type="text" data-i18n-placeholder="chatbot_placeholder" placeholder="Ask in English or தமிழ்..." autocomplete="off" />
+      <button type="submit" class="btn btn-primary" data-i18n="chatbot_send">Send</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const box = document.getElementById("fullChatMessages");
+  const form = document.getElementById("fullChatForm");
+  const input = document.getElementById("fullChatInput");
+
+  function addBubble(text, role) {
+    const div = document.createElement("div");
+    div.className = `chat-bubble ${role}`;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  try {
+    const hist = await window.CG_UI.apiJson("/api/chatbot/history");
+    if (hist.messages && hist.messages.length) {
+      hist.messages.forEach(m => addBubble(m.content, m.sender === "user" ? "user" : "bot"));
+    }
+  } catch (_) {}
+
+  async function sendPrompt(text) {
+    if (!text) return;
+    addBubble(text, "user");
+    const typing = document.createElement("div");
+    typing.className = "chat-bubble bot";
+    typing.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
+    box.appendChild(typing);
+    box.scrollTop = box.scrollHeight;
+
+    try {
+      const lang = window.CG_I18N.getLanguage();
+      const data = await window.CG_UI.apiJson("/api/chatbot/message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, language: lang })
+      });
+      typing.remove();
+      addBubble(data.reply, "bot");
+    } catch (err) {
+      typing.remove();
+      addBubble((err.payload && err.payload.error) || err.message, "bot");
+    }
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = "";
+    sendPrompt(val);
+  });
+
+  document.querySelectorAll(".quick-prompt").forEach((btn) => {
+    btn.addEventListener("click", () => sendPrompt(btn.textContent.trim()));
+  });
+});
+</script>
+{% endblock %}

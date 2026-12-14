@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block header_title %}<span data-i18n="nav_login">Sign In</span>{% endblock %}
+
+{% block content %}
+<div style="max-width:460px;margin:32px auto;">
+  <div class="glass-card">
+    <h1 class="gradient-heading" style="font-size:1.7rem;margin-bottom:6px;" data-i18n="nav_login">Sign In</h1>
+    <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:22px;">
+      Access your citizen reports, civic points, verification queue, or municipal admin dashboard.
+    </p>
+    <form id="loginForm">
+      <div class="form-group">
+        <label class="form-label" for="loginEmail">Email Address</label>
+        <input id="loginEmail" class="form-control" type="email" required placeholder="citizen@smartcity.gov" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="loginPassword">Password</label>
+        <input id="loginPassword" class="form-control" type="password" required placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Sign In to Civic Guard AI</button>
+    </form>
+    <div style="margin-top:18px;text-align:center;font-size:0.88rem;color:var(--text-secondary);">
+      New to Civic Guard AI? <a href="/register" style="color:var(--accent-cyan);font-weight:600;">Create an account</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const data = await window.CG_UI.apiJson("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: document.getElementById("loginEmail").value.trim(),
+        password: document.getElementById("loginPassword").value
+      })
+    });
+    window.CG_UI.showToast("Signed in successfully!", "success");
+    window.location.href = data.user.role === "admin" ? "/admin" : "/";
+  } catch (err) {
+    window.CG_UI.showToast(err.message, "error");
+  }
+});
+</script>
+{% endblock %}

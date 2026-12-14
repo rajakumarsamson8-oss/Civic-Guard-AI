@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Civic Points &amp; Leaderboard{% endblock %}
+{% block header_title %}<span data-i18n="nav_leaderboard">Civic Points &amp; Leaderboard</span>{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;">
+  <h1 class="gradient-heading page-title" data-i18n="leaderboard_title">Civic Points &amp; Leaderboard</h1>
+  <p class="page-subtitle" data-i18n="leaderboard_subtitle">Earn points for valid civic reports, verified resolutions, and helpful repair confirmations.</p>
+</div>
+
+<section class="grid-3" style="margin-bottom:24px;">
+  <div class="glass-card glass-card-hover stat-card">
+    <div class="stat-label" data-i18n="stat_civic_points">My Civic Points</div>
+    <div id="lbMyPoints" class="stat-value gradient-heading">0</div>
+    <div class="progress-track" style="margin-top:6px;"><div id="lbProgressFill" class="progress-fill" style="width:0%;"></div></div>
+    <div id="lbProgressText" style="font-size:0.76rem;color:var(--text-secondary);">0 / 150 pts to Smart City Hero</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-label">Earning Rules</div>
+    <div style="font-size:0.84rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
+      <span data-i18n="points_rule_1">Valid complaint submitted: +10 pts</span>
+      <span data-i18n="points_rule_2">Verified issue confirmed: +20 pts</span>
+      <span data-i18n="points_rule_3">Helpful citizen verification: +5 pts</span>
+    </div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-label">My Achievement Badges</div>
+    <div id="lbMyBadges" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+      <span class="badge badge-progress">New Citizen</span>
+    </div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <div class="glass-card">
+    <h2 style="font-size:1.12rem;margin-bottom:14px;">Monthly Top Citizen Contributors</h2>
+    <div class="table-wrap">
+      <table class="glass-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Citizen</th>
+            <th>Badges</th>
+            <th>Monthly Pts</th>
+            <th>Total Pts</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody">
+          <tr><td colspan="5">Loading leaderboard...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <h2 style="font-size:1.12rem;margin-bottom:14px;">Recent Point Transactions &amp; History</h2>
+    <div id="pointHistoryList" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="alert-banner">Sign in to view your personal Civic Point transaction history.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const data = await window.CG_UI.apiJson("/api/leaderboard/data");
+    const myPts = data.my_points ?? 0;
+    window.CG_UI.animateCounter(document.getElementById("lbMyPoints"), myPts);
+    const pct = Math.min(100, Math.round((myPts / 150) * 100));
+    const fill = document.getElementById("lbProgressFill");
+    const ptxt = document.getElementById("lbProgressText");
+    if (fill) fill.style.width = `${pct}%`;
+    if (ptxt) ptxt.textContent = `${myPts} / 150 pts to Smart City Hero`;
+
+    if (data.my_badges && data.my_badges.length) {
+      document.getElementById("lbMyBadges").innerHTML = data.my_badges
+        .map(b => `<span class="badge badge-verify">${window.CG_UI.escapeHtml(b)}</span>`)
+        .join("");
+    }
+
+    const tbody = document.getElementById("leaderboardBody");
+    if (!data.leaderboard || data.leaderboard.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5">No contributors with points yet.</td></tr>`;
+    } else {
+      tbody.innerHTML = data.leaderboard.map((row, idx) => `
+        <tr>
+          <td><strong>#${idx + 1}</strong></td>
+          <td>${window.CG_UI.escapeHtml(row.full_name)}</td>
+          <td>${(row.badges || []).slice(0, 2).map(b => `<span class="badge badge-progress">${window.CG_UI.escapeHtml(b)}</span>`).join(" ") || "-"}</td>
+          <td><strong>${row.monthly_points}</strong></td>
+          <td>${row.total_points}</td>
+        </tr>
+      `).join("");
+    }
+
+    const histEl = document.getElementById("pointHistoryList");
+    if (data.transactions && data.transactions.length > 0) {
+      histEl.innerHTML = data.transactions.map((tx) => `
+        <div class="glass-card" style="padding:12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-weight:600;font-size:0.88rem;">${window.CG_UI.escapeHtml(tx.reason)}</div>
+            <div style="font-size:0.76rem;color:var(--text-muted);">${new Date(tx.created_at).toLocaleString()}</div>
+          </div>
+          <span class="badge badge-resolved">+${tx.points} pts</span>
+        </div>
+      `).join("");
+    } else if (window.__CG_USER__ && window.__CG_USER__.authenticated) {
+      histEl.innerHTML = `<div class="alert-banner">No Civic Point transactions earned yet. Submit a valid complaint to earn +10 points!</div>`;
+    }
+  } catch (err) {
+    window.CG_UI.showToast(err.message, "error");
+  }
+});
+</script>
+{% endblock %}

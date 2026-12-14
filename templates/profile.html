@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}User Profile{% endblock %}
+{% block header_title %}<span data-i18n="nav_profile">User Profile</span>{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;">
+  <h1 class="gradient-heading page-title" data-i18n="profile_title">Citizen Profile &amp; Preferences</h1>
+</div>
+
+{% if not current_user %}
+<div class="glass-card">
+  <div class="alert-banner warning">Please <a href="/login" style="color:var(--accent-cyan);text-decoration:underline;margin:0 4px;">sign in</a> to manage your profile and preferences.</div>
+</div>
+{% else %}
+<div class="grid-2">
+  <div class="glass-card">
+    <h2 style="font-size:1.1rem;margin-bottom:14px;">Account Details</h2>
+    <form id="profileForm">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input id="profName" class="form-control" type="text" value="{{ current_user.full_name }}" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-control" type="email" value="{{ current_user.email }}" disabled />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input id="profPhone" class="form-control" type="text" value="{{ current_user.phone or '' }}" />
+      </div>
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Preferred Language</label>
+          <select id="profLang" class="form-select">
+            <option value="en" {% if current_user.preferred_language == 'en' %}selected{% endif %}>English</option>
+            <option value="ta" {% if current_user.preferred_language == 'ta' %}selected{% endif %}>தமிழ் (Tamil)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Preferred Theme</label>
+          <select id="profTheme" class="form-select">
+            <option value="dark" {% if current_user.preferred_theme == 'dark' %}selected{% endif %}>Deep Obsidian Glass (Default)</option>
+            <option value="light" {% if current_user.preferred_theme == 'light' %}selected{% endif %}>Twilight Slate Glass</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Preferences</button>
+    </form>
+  </div>
+
+  <div class="glass-card">
+    <h2 style="font-size:1.1rem;margin-bottom:14px;">Civic Standing</h2>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass-card" style="padding:14px;">
+        <div style="font-size:0.8rem;color:var(--text-muted);">Role</div>
+        <div style="font-size:1.1rem;font-weight:700;text-transform:uppercase;color:var(--accent-cyan);">{{ current_user.role }}</div>
+      </div>
+      <div class="glass-card" style="padding:14px;">
+        <div style="font-size:0.8rem;color:var(--text-muted);">Total Civic Points</div>
+        <div style="font-size:1.6rem;font-weight:700;">{{ current_user.civic_points }} pts</div>
+      </div>
+      <div class="glass-card" style="padding:14px;">
+        <div style="font-size:0.8rem;color:var(--text-muted);">Member Since</div>
+        <div>{{ current_user.created_at.strftime('%Y-%m-%d') }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("profileForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const lang = document.getElementById("profLang").value;
+  const theme = document.getElementById("profTheme").value;
+  try {
+    await window.CG_UI.apiJson("/api/auth/preferences", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: document.getElementById("profName").value.trim(),
+        phone: document.getElementById("profPhone").value.trim(),
+        preferred_language: lang,
+        preferred_theme: theme
+      })
+    });
+    window.CG_I18N.setLanguage(lang, false);
+    window.CG_UI.applyTheme(theme, false);
+    window.CG_UI.showToast("Profile updated!", "success");
+  } catch (err) {
+    window.CG_UI.showToast(err.message, "error");
+  }
+});
+</script>
+{% endblock %}

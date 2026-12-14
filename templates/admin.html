@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block header_title %}<span data-i18n="nav_admin">Admin Dashboard</span>{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;">
+  <span class="badge badge-critical" style="margin-bottom:8px;">PROTECTED MUNICIPAL PORTAL</span>
+  <h1 class="gradient-heading page-title" data-i18n="admin_title">Municipal Admin Command Center</h1>
+  <p class="page-subtitle" data-i18n="admin_subtitle">Review complaints, override advisory AI severity, assign departments, upload repair photos, and monitor analytics.</p>
+</div>
+
+<!-- Admin KPIs -->
+<section class="grid-stats">
+  <div class="glass-card stat-card"><div class="stat-label">Total Complaints</div><div id="admTotal" class="stat-value">0</div></div>
+  <div class="glass-card stat-card"><div class="stat-label">Critical / High</div><div id="admCritical" class="stat-value" style="color:var(--sev-critical);">0</div></div>
+  <div class="glass-card stat-card"><div class="stat-label">Possible Duplicates</div><div id="admDup" class="stat-value" style="color:var(--status-warning);">0</div></div>
+  <div class="glass-card stat-card"><div class="stat-label">Pending Verification</div><div id="admVerify" class="stat-value" style="color:var(--accent-purple);">0</div></div>
+  <div class="glass-card stat-card"><div class="stat-label">Resolved</div><div id="admResolved" class="stat-value" style="color:var(--status-success);">0</div></div>
+</section>
+
+<!-- Filters -->
+<section class="glass-card" style="margin-bottom:20px;padding:16px;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;">
+    <input id="admSearch" class="form-control" type="text" placeholder="Search Ref ID, title, citizen..." />
+    <select id="admCat" class="form-select">
+      <option value="">All Categories</option>
+      <option value="Potholes and damaged roads">Potholes and damaged roads</option>
+      <option value="Garbage accumulation">Garbage accumulation</option>
+      <option value="Water leakage">Water leakage</option>
+      <option value="Drainage problems">Drainage problems</option>
+      <option value="Broken streetlights">Broken streetlights</option>
+      <option value="Damaged public infrastructure">Damaged public infrastructure</option>
+      <option value="Other civic issues">Other civic issues</option>
+    </select>
+    <select id="admStatus" class="form-select">
+      <option value="">All Statuses</option>
+      <option value="Pending">Pending</option>
+      <option value="In Progress">In Progress</option>
+      <option value="Pending Verification">Pending Verification</option>
+      <option value="Resolved">Resolved</option>
+      <option value="Reopened">Reopened</option>
+    </select>
+    <select id="admSev" class="form-select">
+      <option value="">All Severities</option>
+      <option value="CRITICAL">CRITICAL</option>
+      <option value="HIGH">HIGH</option>
+      <option value="MEDIUM">MEDIUM</option>
+      <option value="LOW">LOW</option>
+    </select>
+  </div>
+</section>
+
+<!-- Complaints Table -->
+<section class="glass-card" style="margin-bottom:24px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <h2 style="font-size:1.12rem;">All Municipal Complaints</h2>
+    <a href="/map" class="btn btn-glass btn-sm">Open Heatmap Analytics</a>
+  </div>
+  <div class="table-wrap">
+    <table class="glass-table">
+      <thead>
+        <tr>
+          <th>Ref ID</th>
+          <th>Issue</th>
+          <th>Citizen</th>
+          <th>Severity (AI / Official)</th>
+          <th>Department</th>
+          <th>Status</th>
+          <th>Duplicate</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="adminComplaintsBody">
+        <tr><td colspan="8">Loading complaints...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Admin Analytics Summary -->
+<section class="grid-2">
+  <div class="glass-card">
+    <h2 style="font-size:1.1rem;margin-bottom:12px;">Category Breakdown</h2>
+    <div id="admCatAnalytics" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+  <div class="glass-card">
+    <h2 style="font-size:1.1rem;margin-bottom:12px;">Verification &amp; Resolution Metrics</h2>
+    <div id="admVerifyAnalytics" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</section>
+
+<!-- Admin Manage Complaint Modal -->
+<div id="adminManageModal" class="modal-backdrop">
+  <div class="glass-card modal-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h2 id="modalRefTitle" class="gradient-heading" style="font-size:1.3rem;">Manage Complaint</h2>
+      <button id="closeAdminModal" type="button" class="btn btn-glass btn-sm">✕</button>
+    </div>
+    <div id="modalAiInfo" class="glass-card" style="padding:14px;margin-bottom:14px;"></div>
+
+    <form id="adminUpdateForm" enctype="multipart/form-data">
+      <input type="hidden" id="modalComplaintId" />
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Assign Department</label>
+          <select id="modalDept" name="department_id" class="form-select"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Complaint Status</label>
+          <select id="modalStatus" name="status" class="form-select">
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Pending Verification">Pending Verification (Requires After Photo)</option>
+            <option value="Reopened">Reopened</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Official Severity Override (Advisory AI -> Official)</label>
+          <select id="modalSeverityOverride" name="severity_override" class="form-select">
+            <option value="">Keep AI Suggested Severity</option>
+            <option value="LOW">LOW</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="HIGH">HIGH</option>
+            <option value="CRITICAL">CRITICAL</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Severity Override Reason</label>
+          <input id="modalOverrideReason" name="override_reason" class="form-control" type="text" placeholder="Official field inspection note..." />
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Duplicate / Spam Review</label>
+          <select id="modalDupFlag" name="is_duplicate" class="form-select">
+            <option value="false">Valid Unique Complaint</option>
+            <option value="true">Confirmed Duplicate / Spam</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Upload After-Repair Photo (Sets Pending Verification)</label>
+          <input id="modalAfterPhoto" name="after_photo" class="form-control" type="file" accept="image/png,image/jpeg,image/webp" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Administrator Action Notes</label>
+        <textarea id="modalAdminNotes" name="admin_notes" class="form-textarea" style="min-height:76px;"></textarea>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="submit" class="btn btn-primary">Save Official Update</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  let complaintsCache = [];
+  let departmentsCache = [];
+
+  async function loadDashboard() {
+    try {
+      const data = await window.CG_UI.apiJson("/api/admin/dashboard");
+      complaintsCache = data.complaints || [];
+      departmentsCache = data.departments || [];
+
+      window.CG_UI.animateCounter(document.getElementById("admTotal"), data.stats.total ?? 0);
+      window.CG_UI.animateCounter(document.getElementById("admCritical"), data.stats.critical_high ?? 0);
+      window.CG_UI.animateCounter(document.getElementById("admDup"), data.stats.possible_duplicates ?? 0);
+      window.CG_UI.animateCounter(document.getElementById("admVerify"), data.stats.pending_verification ?? 0);
+      window.CG_UI.animateCounter(document.getElementById("admResolved"), data.stats.resolved ?? 0);
+
+      const deptSelect = document.getElementById("modalDept");
+      deptSelect.innerHTML = `<option value="">Unassigned</option>` +
+        departmentsCache.map(d => `<option value="${d.id}">${window.CG_UI.escapeHtml(d.name)}</option>`).join("");
+
+      const catEl = document.getElementById("admCatAnalytics");
+      const maxCat = Math.max(1, ...Object.values(data.category_counts || {}));
+      catEl.innerHTML = Object.entries(data.category_counts || {}).map(([cat, cnt]) => `
+        <div style="padding:10px 12px;border-radius:12px;background:rgba(9,15,32,0.55);border:1px solid var(--glass-border);">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:0.88rem;">
+            <span>${window.CG_UI.escapeHtml(cat)}</span><strong>${cnt}</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${Math.round((cnt / maxCat) * 100)}%;"></div></div>
+        </div>
+      `).join("") || `<div class="alert-banner">No category data yet.</div>`;
+
+      const verEl = document.getElementById("admVerifyAnalytics");
+      verEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;background:var(--glass-bg-hover);">
+          <span>Citizen Verified Resolved</span><strong>${data.stats.resolved ?? 0}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;background:var(--glass-bg-hover);">
+          <span>Awaiting Citizen Verification</span><strong>${data.stats.pending_verification ?? 0}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;background:var(--glass-bg-hover);">
+          <span>Reopened (Not Resolved)</span><strong>${data.stats.reopened ?? 0}</strong>
+        </div>
+      `;
+
+      renderTable();
+    } catch (err) {
+      window.CG_UI.showToast(err.message, "error");
+    }
+  }
+
+  function renderTable() {
+    const q = (document.getElementById("admSearch").value || "").toLowerCase();
+    const cat = document.getElementById("admCat").value;
+    const st = document.getElementById("admStatus").value;
+    const sev = document.getElementById("admSev").value;
+
+    const filtered = complaintsCache.filter((c) => {
+      const mQ = !q || `${c.reference_id} ${c.title} ${c.citizen_name}`.toLowerCase().includes(q);
+      const mC = !cat || c.category === cat;
+      const mS = !st || c.status === st;
+      const mSev = !sev || c.effective_severity === sev;
+      return mQ && mC && mS && mSev;
+    });
+
+    const tbody = document.getElementById("adminComplaintsBody");
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8">No matching complaints found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((c) => `
+      <tr>
+        <td><strong>${window.CG_UI.escapeHtml(c.reference_id)}</strong></td>
+        <td>
+          <div style="font-weight:600;">${window.CG_UI.escapeHtml(c.title)}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">${window.CG_UI.escapeHtml(c.category)}</div>
+        </td>
+        <td>${window.CG_UI.escapeHtml(c.citizen_name)}</td>
+        <td>
+          ${window.CG_UI.severityBadge(c.effective_severity)}
+          ${c.admin_severity_override ? `<div style="font-size:0.72rem;color:var(--accent-cyan);margin-top:3px;">Overridden from ${c.ai_severity || 'N/A'}</div>` : ""}
+        </td>
+        <td>${window.CG_UI.escapeHtml(c.department_name || "Unassigned")}</td>
+        <td>${window.CG_UI.statusBadge(c.status)}</td>
+        <td>${c.is_duplicate ? `<span class="badge badge-critical">Duplicate</span>` : (c.possible_duplicate_of ? `<span class="badge badge-medium">Near ${window.CG_UI.escapeHtml(c.possible_duplicate_of)}</span>` : "Unique")}</td>
+        <td><button type="button" class="btn btn-primary btn-sm manage-btn" data-id="${c.id}">Manage</button></td>
+      </tr>
+    `).join("");
+
+    document.querySelectorAll(".manage-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openModal(Number(btn.dataset.id)));
+    });
+  }
+
+  function openModal(id) {
+    const c = complaintsCache.find((x) => x.id === id);
+    if (!c) return;
+    document.getElementById("modalComplaintId").value = c.id;
+    document.getElementById("modalRefTitle").textContent = `Manage ${c.reference_id}`;
+    document.getElementById("modalDept").value = c.department_id || "";
+    document.getElementById("modalStatus").value = c.status === "Resolved" ? "Pending Verification" : c.status;
+    document.getElementById("modalSeverityOverride").value = c.admin_severity_override || "";
+    document.getElementById("modalOverrideReason").value = c.severity_override_reason || "";
+    document.getElementById("modalDupFlag").value = c.is_duplicate ? "true" : "false";
+    document.getElementById("modalAdminNotes").value = c.admin_notes || "";
+
+    document.getElementById("modalAiInfo").innerHTML = `
+      <div style="font-size:0.86rem;">
+        <strong>Citizen Description:</strong> ${window.CG_UI.escapeHtml(c.description)}<br>
+        <strong>AI Advisory Severity:</strong> ${window.CG_UI.escapeHtml(c.ai_severity || "N/A")} · ${window.CG_UI.escapeHtml(c.ai_severity_reason || "")}<br>
+        <strong>AI Vision Issue:</strong> ${window.CG_UI.escapeHtml(c.ai_detected_issue || "Not analyzed by AI")}
+      </div>
+    `;
+    document.getElementById("adminManageModal").classList.add("open");
+  }
+
+  document.getElementById("closeAdminModal").addEventListener("click", () => {
+    document.getElementById("adminManageModal").classList.remove("open");
+  });
+
+  document.getElementById("adminUpdateForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const cid = document.getElementById("modalComplaintId").value;
+    const fd = new FormData(e.target);
+    try {
+      const res = await fetch(`/api/admin/complaints/${cid}`, { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Update failed");
+      window.CG_UI.showToast("Complaint updated by administrator.", "success");
+      document.getElementById("adminManageModal").classList.remove("open");
+      loadDashboard();
+    } catch (err) {
+      window.CG_UI.showToast(err.message, "error");
+    }
+  });
+
+  ["admSearch", "admCat", "admStatus", "admSev"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", renderTable);
+    document.getElementById(id).addEventListener("change", renderTable);
+  });
+
+  loadDashboard();
+});
+</script>
+{% endblock %}

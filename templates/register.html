@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+{% block header_title %}<span data-i18n="nav_register">Create Account</span>{% endblock %}
+
+{% block content %}
+<div style="max-width:500px;margin:24px auto;">
+  <div class="glass-card">
+    <h1 class="gradient-heading" style="font-size:1.7rem;margin-bottom:6px;" data-i18n="nav_register">Create Account</h1>
+    <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:22px;">
+      Join Civic Guard AI to report community issues, track progress, and earn Civic Points.
+    </p>
+    <form id="registerForm">
+      <div class="form-group">
+        <label class="form-label" for="regName">Full Name</label>
+        <input id="regName" class="form-control" type="text" required placeholder="e.g. Rithika R" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="regEmail">Email Address</label>
+        <input id="regEmail" class="form-control" type="email" required placeholder="name@example.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="regPhone">Phone Number (Optional)</label>
+        <input id="regPhone" class="form-control" type="tel" placeholder="+91 98765 43210" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="regPassword">Password (min 8 chars)</label>
+        <input id="regPassword" class="form-control" type="password" minlength="8" required placeholder="Create a strong password" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Register Citizen Account</button>
+    </form>
+    <div style="margin-top:18px;text-align:center;font-size:0.88rem;color:var(--text-secondary);">
+      Already registered? <a href="/login" style="color:var(--accent-cyan);font-weight:600;">Sign in here</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("registerForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await window.CG_UI.apiJson("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: document.getElementById("regName").value.trim(),
+        email: document.getElementById("regEmail").value.trim(),
+        phone: document.getElementById("regPhone").value.trim(),
+        password: document.getElementById("regPassword").value
+      })
+    });
+    window.CG_UI.showToast("Account created! Welcome to Civic Guard AI.", "success");
+    window.location.href = "/";
+  } catch (err) {
+    window.CG_UI.showToast(err.message, "error");
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}Home Dashboard{% endblock %}
+{% block header_title %}<span data-i18n="nav_home">Home Dashboard</span>{% endblock %}
+
+{% block content %}
+<!-- Hero Command Banner -->
+<section class="glass-card glass-card-hover" style="margin-bottom: 24px;">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;">
+    <div style="max-width:680px;">
+      <span class="badge badge-progress" style="margin-bottom:10px;">AI-POWERED SMART CITY COMMAND CENTRE</span>
+      <h1 class="gradient-heading page-title" data-i18n="welcome_title">Smart City Civic Command</h1>
+      <p class="page-subtitle" data-i18n="welcome_subtitle">
+        Report infrastructure issues, classify problems with Gemini Vision, verify repairs, and earn civic rewards.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;">
+        <a href="/report" class="btn btn-primary" data-i18n="quick_report">Quick Report</a>
+        <a href="/ai-detection" class="btn btn-glass" data-i18n="nav_ai_detection">AI Image Detection</a>
+        <a href="/map" class="btn btn-glass" data-i18n="nav_map">Live Civic Map</a>
+      </div>
+    </div>
+    <div style="min-width:220px;text-align:right;">
+      <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;">Telemetry Link</div>
+      <div style="display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:8px 15px;border-radius:999px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);">
+        <span style="width:9px;height:9px;border-radius:50%;background:#10B981;box-shadow:0 0 12px #10B981;"></span>
+        <span style="font-size:0.84rem;font-weight:600;color:#34D399;">Live System Online</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Animated KPI Cards -->
+<section class="grid-stats">
+  <div class="glass-card glass-card-hover stat-card">
+    <div class="stat-top">
+      <span class="stat-label" data-i18n="stat_total_complaints">Total Complaints</span>
+      <div class="stat-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+      </div>
+    </div>
+    <div id="dashTotal" class="stat-value">0</div>
+  </div>
+
+  <div class="glass-card glass-card-hover stat-card">
+    <div class="stat-top">
+      <span class="stat-label" data-i18n="stat_pending">Pending Review</span>
+      <div class="stat-icon" style="color:var(--status-warning);border-color:rgba(245,158,11,0.32);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+    </div>
+    <div id="dashPending" class="stat-value">0</div>
+  </div>
+
+  <div class="glass-card glass-card-hover stat-card">
+    <div class="stat-top">
+      <span class="stat-label" data-i18n="stat_in_progress">In Progress</span>
+      <div class="stat-icon" style="color:var(--accent-blue);border-color:rgba(56,189,248,0.32);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
+      </div>
+    </div>
+    <div id="dashInProgress" class="stat-value">0</div>
+  </div>
+
+  <div class="glass-card glass-card-hover stat-card">
+    <div class="stat-top">
+      <span class="stat-label" data-i18n="stat_resolved">Resolved Issues</span>
+      <div class="stat-icon" style="color:var(--status-success);border-color:rgba(16,185,129,0.32);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+    </div>
+    <div id="dashResolved" class="stat-value">0</div>
+  </div>
+
+  <div class="glass-card glass-card-hover stat-card">
+    <div class="stat-top">
+      <span class="stat-label" data-i18n="stat_civic_points">My Civic Points</span>
+      <div class="stat-icon" style="color:var(--accent-purple);border-color:rgba(168,85,247,0.36);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+    </div>
+    <div id="dashPoints" class="stat-value gradient-heading">{% if current_user %}{{ current_user.civic_points }}{% else %}0{% endif %}</div>
+  </div>
+</section>
+
+<!-- Data Visualization + Nearby Civic Telemetry -->
+<section class="grid-2" style="margin-bottom:24px;">
+  <div class="glass-card glass-card-hover">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+      <h2 style="font-size:1.15rem;">Civic Resolution Analytics</h2>
+      <span class="badge badge-progress">LIVE DB METRICS</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+      <div style="position:relative;width:140px;height:140px;flex-shrink:0;">
+        <svg viewBox="0 0 120 120" width="140" height="140" style="transform:rotate(-90deg);">
+          <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="12"/>
+          <circle id="dashDonutArc" cx="60" cy="60" r="48" fill="none" stroke="url(#cgArcGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="301.59" style="transition:stroke-dashoffset 0.9s cubic-bezier(0.22,1,0.36,1);"/>
+          <defs>
+            <linearGradient id="cgArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#22D3EE"/>
+              <stop offset="55%" stop-color="#38BDF8"/>
+              <stop offset="100%" stop-color="#8B5CF6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <div id="dashResolutionPct" style="font-size:1.45rem;font-weight:800;font-family:'Manrope',sans-serif;">0%</div>
+          <div style="font-size:0.70rem;color:var(--text-secondary);text-transform:uppercase;">Resolved</div>
+        </div>
+      </div>
+
+      <div style="flex:1;min-width:210px;display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:4px;">
+            <span style="color:var(--text-secondary);">Pending Review</span>
+            <strong id="barPendingVal">0</strong>
+          </div>
+          <div class="progress-track"><div id="barPendingFill" class="progress-fill" style="width:0%;background:linear-gradient(90deg,#F59E0B,#FBBF24);"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:4px;">
+            <span style="color:var(--text-secondary);">In Progress / Reopened</span>
+            <strong id="barProgressVal">0</strong>
+          </div>
+          <div class="progress-track"><div id="barProgressFill" class="progress-fill" style="width:0%;"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:4px;">
+            <span style="color:var(--text-secondary);">Citizen Verified Resolved</span>
+            <strong id="barResolvedVal">0</strong>
+          </div>
+          <div class="progress-track"><div id="barResolvedFill" class="progress-fill" style="width:0%;background:linear-gradient(90deg,#14B8A6,#10B981);"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass-card glass-card-hover">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <h2 style="font-size:1.15rem;" data-i18n="nearby_mini_map">Nearby Civic Issues</h2>
+      <a href="/map" class="btn btn-glass btn-sm">Open Full Map</a>
+    </div>
+    <div id="miniMapContainer" style="height:220px;border-radius:16px;border:1px solid var(--glass-border);background:var(--input-bg);display:flex;align-items:center;justify-content:center;padding:18px;text-align:center;">
+      <div id="miniMapPlaceholder" style="color:var(--text-secondary);font-size:0.9rem;">
+        Loading real civic issue coordinates...
+      </div>
+    </div>
+    <div id="nearbyList" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</section>
+
+<!-- Recent Civic Activity & Workflow -->
+<section class="grid-2">
+  <div class="glass-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <h2 style="font-size:1.15rem;" data-i18n="recent_activity">Recent Civic Activity</h2>
+      <a href="/reports" class="btn btn-glass btn-sm">View All</a>
+    </div>
+    <div id="recentActivityList" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="alert-banner" data-i18n="no_complaints_yet">No complaints have been reported yet. Be the first citizen to submit a real issue.</div>
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <h2 style="font-size:1.15rem;margin-bottom:16px;" data-i18n="workflow_title">How Civic Guard AI Works</h2>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass-card" style="padding:14px 16px;border-radius:16px;">
+        <div class="badge badge-progress" style="margin-bottom:6px;">01 · Capture &amp; GPS</div>
+        <div style="font-weight:600;font-size:0.95rem;">Smart Photo &amp; Location</div>
+        <div style="font-size:0.84rem;color:var(--text-secondary);">Upload evidence and capture browser GPS coordinates with manual pin adjustment.</div>
+      </div>
+      <div class="glass-card" style="padding:14px 16px;border-radius:16px;">
+        <div class="badge badge-verify" style="margin-bottom:6px;">02 · Gemini AI Analysis</div>
+        <div style="font-weight:600;font-size:0.95rem;">Vision, Severity &amp; Duplicates</div>
+        <div style="font-size:0.84rem;color:var(--text-secondary);">AI classifies issue category, assesses advisory severity, and alerts on nearby duplicates.</div>
+      </div>
+      <div class="glass-card" style="padding:14px 16px;border-radius:16px;">
+        <div class="badge badge-resolved" style="margin-bottom:6px;">03 · Verify &amp; Earn Points</div>
+        <div style="font-weight:600;font-size:0.95rem;">Before/After Confirmation</div>
+        <div style="font-size:0.84rem;color:var(--text-secondary);">Citizens compare repair photos side-by-side before resolution and earn Civic Points.</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const data = await window.CG_UI.apiJson("/api/complaints/summary");
+    const total = data.stats.total ?? 0;
+    const pending = data.stats.pending ?? 0;
+    const inProgress = data.stats.in_progress ?? 0;
+    const resolved = data.stats.resolved ?? 0;
+
+    window.CG_UI.animateCounter(document.getElementById("dashTotal"), total);
+    window.CG_UI.animateCounter(document.getElementById("dashPending"), pending);
+    window.CG_UI.animateCounter(document.getElementById("dashInProgress"), inProgress);
+    window.CG_UI.animateCounter(document.getElementById("dashResolved"), resolved);
+    if (typeof data.user_points === "number") {
+      window.CG_UI.animateCounter(document.getElementById("dashPoints"), data.user_points);
+    }
+
+    // Update Resolution Donut & Progress Bars
+    const pct = total > 0 ? Math.round((resolved / total) * 100) : 0;
+    const circumference = 2 * Math.PI * 48;
+    const arc = document.getElementById("dashDonutArc");
+    if (arc) arc.style.strokeDashoffset = circumference - (circumference * pct) / 100;
+    document.getElementById("dashResolutionPct").textContent = `${pct}%`;
+
+    const safeTotal = total || 1;
+    document.getElementById("barPendingVal").textContent = pending;
+    document.getElementById("barProgressVal").textContent = inProgress;
+    document.getElementById("barResolvedVal").textContent = resolved;
+    document.getElementById("barPendingFill").style.width = `${Math.round((pending / safeTotal) * 100)}%`;
+    document.getElementById("barProgressFill").style.width = `${Math.round((inProgress / safeTotal) * 100)}%`;
+    document.getElementById("barResolvedFill").style.width = `${Math.round((resolved / safeTotal) * 100)}%`;
+
+    const listEl = document.getElementById("recentActivityList");
+    if (data.recent && data.recent.length > 0) {
+      listEl.innerHTML = data.recent.map((c) => `
+        <div class="glass-card" style="padding:14px;border-radius:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-weight:700;font-size:0.93rem;">${window.CG_UI.escapeHtml(c.reference_id)} · ${window.CG_UI.escapeHtml(c.title)}</span>
+            <div style="display:flex;gap:6px;">
+              ${window.CG_UI.severityBadge(c.effective_severity)}
+              ${window.CG_UI.statusBadge(c.status)}
+            </div>
+          </div>
+          <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:6px;">
+            ${window.CG_UI.escapeHtml(c.category)} · ${window.CG_UI.escapeHtml(c.address || `${c.latitude.toFixed(4)}, ${c.longitude.toFixed(4)}`)}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    const miniBox = document.getElementById("miniMapContainer");
+    const realItems = (data.recent || []).filter(c => typeof c.latitude === "number" && typeof c.longitude === "number");
+    if (realItems.length === 0) {
+      miniBox.innerHTML = `<div style="color:var(--text-secondary);font-size:0.9rem;">No reported civic coordinates in database yet. Submit a complaint with GPS to plot it live.</div>`;
+    } else {
+      miniBox.innerHTML = `
+        <div style="width:100%;text-align:left;">
+          <div style="font-size:0.78rem;color:var(--accent-cyan);font-weight:700;margin-bottom:10px;letter-spacing:0.05em;">REAL COORDINATE TELEMETRY (${realItems.length} ACTIVE)</div>
+          <div style="display:flex;flex-direction:column;gap:8px;max-height:168px;overflow-y:auto;">
+            ${realItems.map(c => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:11px;background:var(--glass-bg);border:1px solid var(--glass-border);">
+                <div>
+                  <div style="font-weight:600;font-size:0.86rem;">${window.CG_UI.escapeHtml(c.title)}</div>
+                  <div style="font-size:0.76rem;color:var(--text-muted);">${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}</div>
+                </div>
+                ${window.CG_UI.severityBadge(c.effective_severity)}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+  } catch (err) {
+    console.error(err);
+  }
+});
+</script>
+{% endblock %}

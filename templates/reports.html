@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}My Reports{% endblock %}
+{% block header_title %}<span data-i18n="nav_my_reports">My Reports</span>{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:20px;">
+  <div>
+    <h1 class="gradient-heading page-title" data-i18n="reports_title">My Submitted Reports</h1>
+    <p class="page-subtitle" data-i18n="reports_subtitle">Track live progress, AI classifications, department assignments, and repair updates.</p>
+  </div>
+  <a href="/report" class="btn btn-primary" data-i18n="quick_report">Quick Report</a>
+</div>
+
+<div class="glass-card" style="margin-bottom:20px;padding:16px;">
+  <div style="display:flex;gap:12px;flex-wrap:wrap;">
+    <input id="myReportsSearch" class="form-control" style="max-width:300px;" type="text" placeholder="Search by reference ID, title, or category..." />
+    <select id="myReportsStatus" class="form-select" style="max-width:220px;">
+      <option value="">All Statuses</option>
+      <option value="Pending">Pending</option>
+      <option value="In Progress">In Progress</option>
+      <option value="Pending Verification">Pending Verification</option>
+      <option value="Resolved">Resolved</option>
+      <option value="Reopened">Reopened</option>
+    </select>
+  </div>
+</div>
+
+<div id="myReportsContainer" style="display:flex;flex-direction:column;gap:16px;">
+  <div class="glass-card">Loading your complaints...</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const container = document.getElementById("myReportsContainer");
+  let allReports = [];
+
+  function render() {
+    const q = (document.getElementById("myReportsSearch").value || "").toLowerCase();
+    const st = document.getElementById("myReportsStatus").value;
+    const filtered = allReports.filter((c) => {
+      const matchQ = !q || `${c.reference_id} ${c.title} ${c.category}`.toLowerCase().includes(q);
+      const matchSt = !st || c.status === st;
+      return matchQ && matchSt;
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="glass-card"><div class="alert-banner">No matching complaints found.</div></div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map((c) => `
+      <article class="glass-card glass-card-hover">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:0.8rem;color:var(--accent-cyan);font-weight:700;">${window.CG_UI.escapeHtml(c.reference_id)} · ${window.CG_UI.escapeHtml(c.category)}</div>
+            <h3 style="font-size:1.15rem;margin-top:4px;">${window.CG_UI.escapeHtml(c.title)}</h3>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${window.CG_UI.severityBadge(c.effective_severity)}
+            ${window.CG_UI.statusBadge(c.status)}
+          </div>
+        </div>
+        <p style="color:var(--text-secondary);margin-top:10px;font-size:0.92rem;">${window.CG_UI.escapeHtml(c.description)}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:0.82rem;color:var(--text-muted);">
+          <span>Coords: ${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}</span>
+          ${c.address ? `<span>Address: ${window.CG_UI.escapeHtml(c.address)}</span>` : ""}
+          ${c.department_name ? `<span>Department: ${window.CG_UI.escapeHtml(c.department_name)}</span>` : ""}
+          <span>Reported: ${new Date(c.created_at).toLocaleString()}</span>
+        </div>
+        ${c.before_image_url ? `
+          <div style="margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;">
+            <img src="${c.before_image_url}" alt="Before photo" style="width:180px;height:120px;object-fit:cover;border-radius:12px;border:1px solid var(--glass-border);" />
+            ${c.after_image_url ? `<img src="${c.after_image_url}" alt="After repair photo" style="width:180px;height:120px;object-fit:cover;border-radius:12px;border:1px solid var(--accent-teal);" />` : ""}
+          </div>
+        ` : ""}
+        ${c.status === "Pending Verification" ? `
+          <div style="margin-top:14px;">
+            <a href="/verification" class="btn btn-success btn-sm">Review Repair &amp; Verify</a>
+          </div>
+        ` : ""}
+      </article>
+    `).join("");
+  }
+
+  async function load() {
+    try {
+      const data = await window.CG_UI.apiJson("/api/complaints/mine");
+      allReports = data.complaints || [];
+      render();
+    } catch (err) {
+      container.innerHTML = `<div class="glass-card"><div class="alert-banner warning">${window.CG_UI.escapeHtml(err.message)}</div></div>`;
+    }
+  }
+
+  document.getElementById("myReportsSearch").addEventListener("input", render);
+  document.getElementById("myReportsStatus").addEventListener("change", render);
+  load();
+});
+</script>
+{% endblock %}

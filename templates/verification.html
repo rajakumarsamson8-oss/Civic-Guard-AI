@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Complaint Verification{% endblock %}
+{% block header_title %}<span data-i18n="nav_verification">Complaint Verification</span>{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;">
+  <h1 class="gradient-heading page-title" data-i18n="verify_title">Before &amp; After Complaint Verification</h1>
+  <p class="page-subtitle" data-i18n="verify_subtitle">Compare original and after-repair photographs side by side and confirm if the issue is truly resolved.</p>
+</div>
+
+<div id="verificationQueue" style="display:flex;flex-direction:column;gap:20px;">
+  <div class="glass-card">Loading verification queue...</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const queueEl = document.getElementById("verificationQueue");
+
+  async function loadQueue() {
+    try {
+      const data = await window.CG_UI.apiJson("/api/complaints/verification-queue");
+      const items = data.complaints || [];
+      if (items.length === 0) {
+        queueEl.innerHTML = `<div class="glass-card"><div class="alert-banner">No repaired complaints are currently awaiting your verification.</div></div>`;
+        return;
+      }
+
+      queueEl.innerHTML = items.map((c) => `
+        <div class="glass-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <div>
+              <div style="font-size:0.8rem;color:var(--accent-cyan);font-weight:700;">${window.CG_UI.escapeHtml(c.reference_id)} · ${window.CG_UI.escapeHtml(c.category)}</div>
+              <h3 style="font-size:1.15rem;">${window.CG_UI.escapeHtml(c.title)}</h3>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              ${window.CG_UI.statusBadge(c.status)}
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap:16px;margin-bottom:14px;">
+            <div class="glass-card" style="padding:14px;border-radius:16px;">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--text-secondary);margin-bottom:8px;" data-i18n="label_original_photo">Before (Citizen Report)</div>
+              ${c.before_image_url ? `<img src="${c.before_image_url}" alt="Before photo" style="width:100%;height:240px;object-fit:cover;border-radius:12px;" />` : `<div class="alert-banner">No before photo uploaded</div>`}
+            </div>
+            <div class="glass-card" style="padding:14px;border-radius:16px;border-color:rgba(20,184,166,0.35);">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--accent-teal);margin-bottom:8px;" data-i18n="label_repair_photo">After (Department Repair)</div>
+              ${c.after_image_url ? `<img src="${c.after_image_url}" alt="After repair photo" style="width:100%;height:240px;object-fit:cover;border-radius:12px;" />` : `<div class="alert-banner warning">After-repair photo pending upload by administrator</div>`}
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:0.84rem;color:var(--text-secondary);margin-bottom:14px;">
+            <span><strong>Repair Uploaded:</strong> ${c.repair_uploaded_at ? new Date(c.repair_uploaded_at).toLocaleString() : "N/A"}</span>
+            <span><strong>Admin Handler:</strong> ${window.CG_UI.escapeHtml(c.admin_handler_name || "Municipal Official")}</span>
+            <span><strong>Citizen Verification:</strong> ${window.CG_UI.escapeHtml(c.verification_status || "Awaiting Citizen Review")}</span>
+          </div>
+
+          ${c.can_verify ? `
+            <div class="form-group">
+              <label class="form-label">Verification Feedback (Optional)</label>
+              <input id="note-${c.id}" class="form-control" type="text" placeholder="Add comment on repair quality..." />
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-success verify-btn" data-id="${c.id}" data-decision="resolved" data-i18n="btn_issue_resolved">Issue Resolved</button>
+              <button type="button" class="btn btn-danger verify-btn" data-id="${c.id}" data-decision="not_resolved" data-i18n="btn_issue_not_resolved">Issue Not Resolved</button>
+            </div>
+          ` : `<div class="alert-banner">Only the reporting citizen or an eligible verifier can submit confirmation once an after-repair photo is uploaded.</div>`}
+        </div>
+      `).join("");
+
+      if (window.CG_I18N) window.CG_I18N.applyTranslations(window.CG_I18N.getLanguage());
+
+      document.querySelectorAll(".verify-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const cid = btn.dataset.id;
+          const decision = btn.dataset.decision;
+          const notes = document.getElementById(`note-${cid}`)?.value.trim() || "";
+          try {
+            const res = await window.CG_UI.apiJson(`/api/complaints/${cid}/verify`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ decision, notes })
+            });
+            window.CG_UI.showToast(res.message || "Verification recorded!", "success");
+            loadQueue();
+          } catch (err) {
+            window.CG_UI.showToast(err.message, "error");
+          }
+        });
+      });
+    } catch (err) {
+      queueEl.innerHTML = `<div class="glass-card"><div class="alert-banner warning">${window.CG_UI.escapeHtml(err.message)}</div></div>`;
+    }
+  }
+
+  loadQueue();
+});
+</script>
+{% endblock %}

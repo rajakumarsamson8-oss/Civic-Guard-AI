@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}AI Image Detection{% endblock %}
+{% block header_title %}<span data-i18n="nav_ai_detection">AI Image Detection</span>{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;">
+  <h1 class="gradient-heading page-title" data-i18n="ai_page_title">AI Image Detection &amp; Severity Lab</h1>
+  <p class="page-subtitle" data-i18n="ai_page_subtitle">Upload a civic problem photo for real-time Gemini Vision categorization and advisory severity scoring.</p>
+</div>
+
+<div class="grid-2">
+  <div class="glass-card">
+    <h2 style="font-size:1.1rem;margin-bottom:14px;">Upload Civic Problem Photograph</h2>
+    <label id="aiLabDropzone" class="upload-dropzone" for="aiLabPhoto">
+      <input id="aiLabPhoto" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+      <div style="font-weight:600;margin-bottom:6px;" data-i18n="ai_upload_prompt">Drop an image here or click to browse (JPG, PNG, WEBP up to 8 MB)</div>
+      <div style="font-size:0.82rem;color:var(--text-muted);">Supported: Potholes, Garbage, Water Leakage, Drainage, Streetlights, Public Infrastructure</div>
+    </label>
+
+    <div id="aiLabPreviewWrap" style="display:none;margin-top:16px;">
+      <img id="aiLabPreview" alt="AI inspection preview" style="width:100%;max-height:260px;object-fit:cover;border-radius:16px;border:1px solid var(--glass-border);" />
+    </div>
+
+    <div class="form-group" style="margin-top:16px;">
+      <label class="form-label" for="aiLabNotes">Optional Context Description (for combined Severity Analysis)</label>
+      <textarea id="aiLabNotes" class="form-textarea" style="min-height:86px;" placeholder="e.g. Flooding near school gate blocking morning traffic..."></textarea>
+    </div>
+
+    <div id="aiLabScanBar" class="ai-scanning-bar" style="display:none;margin-bottom:12px;"></div>
+
+    <button id="runAiLabBtn" type="button" class="btn btn-primary" style="width:100%;">
+      <span data-i18n="btn_analyze_ai">Analyze with Civic Guard AI</span>
+    </button>
+  </div>
+
+  <div class="glass-card">
+    <h2 style="font-size:1.1rem;margin-bottom:14px;">AI Vision &amp; Advisory Severity Output</h2>
+    <div id="aiLabOutputEmpty" class="alert-banner">
+      Upload an image and click "Analyze with Civic Guard AI". Results are only shown when the AI service actually analyzes the image.
+    </div>
+
+    <div id="aiLabOutput" style="display:none;flex-direction:column;gap:14px;">
+      <div id="aiLabErrorBox" class="alert-banner error" style="display:none;"></div>
+
+      <div id="aiLabSuccessBox" style="display:none;flex-direction:column;gap:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div style="font-size:0.78rem;color:var(--text-muted);" data-i18n="ai_detected_issue">Detected Issue</div>
+            <div id="outDetectedIssue" style="font-size:1.2rem;font-weight:700;"></div>
+          </div>
+          <span id="outConfidence" class="badge badge-progress" style="display:none;"></span>
+        </div>
+
+        <div class="form-group" style="margin-bottom:4px;">
+          <label class="form-label">Suggested Complaint Category (Editable)</label>
+          <select id="outCategoryEdit" class="form-select">
+            <option value="Potholes and damaged roads">Potholes and damaged roads</option>
+            <option value="Garbage accumulation">Garbage accumulation</option>
+            <option value="Water leakage">Water leakage</option>
+            <option value="Drainage problems">Drainage problems</option>
+            <option value="Broken streetlights">Broken streetlights</option>
+            <option value="Damaged public infrastructure">Damaged public infrastructure</option>
+            <option value="Other civic issues">Other civic issues</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:4px;">
+          <label class="form-label">AI-Generated Description (Editable)</label>
+          <textarea id="outDescEdit" class="form-textarea" style="min-height:84px;"></textarea>
+        </div>
+
+        <div class="glass-card" style="padding:14px;border-radius:14px;">
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:4px;" data-i18n="ai_recommended_action">Recommended Action</div>
+          <div id="outAction" style="font-size:0.9rem;color:var(--accent-teal);"></div>
+        </div>
+
+        <div class="glass-card" style="padding:14px;border-radius:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+            <span style="font-weight:600;">Advisory Severity Classification</span>
+            <span id="outSeverityBadge"></span>
+          </div>
+          <div id="outSeverityReason" style="font-size:0.86rem;color:var(--text-secondary);"></div>
+          <div id="outSeverityMeta" style="font-size:0.8rem;color:var(--text-muted);margin-top:6px;"></div>
+        </div>
+
+        <button id="useInReportBtn" type="button" class="btn btn-success" data-i18n="ai_use_in_report">Proceed to Report Form</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const dropzone = document.getElementById("aiLabDropzone");
+  const fileInput = document.getElementById("aiLabPhoto");
+  const previewWrap = document.getElementById("aiLabPreviewWrap");
+  const preview = document.getElementById("aiLabPreview");
+  const scanBar = document.getElementById("aiLabScanBar");
+  let lastPayload = null;
+
+  ["dragenter", "dragover"].forEach((ev) => {
+    dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+  });
+  ["dragleave", "drop"].forEach((ev) => {
+    dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove("dragover"); });
+  });
+  dropzone.addEventListener("drop", (e) => {
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      fileInput.files = e.dataTransfer.files;
+      fileInput.dispatchEvent(new Event("change"));
+    }
+  });
+
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      preview.src = e.target.result;
+      previewWrap.style.display = "block";
+    };
+    reader.readAsDataURL(f);
+  });
+
+  document.getElementById("runAiLabBtn").addEventListener("click", async () => {
+    const f = fileInput.files[0];
+    if (!f) {
+      window.CG_UI.showToast("Please upload an image to analyze.", "warning");
+      return;
+    }
+    const btn = document.getElementById("runAiLabBtn");
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Analyzing...`;
+    scanBar.style.display = "block";
+
+    try {
+      const fd = new FormData();
+      fd.append("photo", f);
+      fd.append("description", document.getElementById("aiLabNotes").value.trim());
+      fd.append("language", window.CG_I18N.getLanguage());
+
+      const res = await fetch("/api/analysis/inspect", { method: "POST", body: fd });
+      const data = await res.json();
+
+      document.getElementById("aiLabOutputEmpty").style.display = "none";
+      const outBox = document.getElementById("aiLabOutput");
+      outBox.style.display = "flex";
+      const errBox = document.getElementById("aiLabErrorBox");
+      const okBox = document.getElementById("aiLabSuccessBox");
+
+      const img = data.image_analysis || {};
+      const sev = data.severity_analysis || {};
+      if (!res.ok || !img.analyzed) {
+        errBox.style.display = "flex";
+        errBox.textContent = img.message || data.error || "AI Vision did not analyze this image. Verify GEMINI_API_KEY configuration.";
+        okBox.style.display = "none";
+        return;
+      }
+
+      errBox.style.display = "none";
+      okBox.style.display = "flex";
+      lastPayload = data;
+
+      document.getElementById("outDetectedIssue").textContent = img.detected_issue || "Civic Issue";
+      const confEl = document.getElementById("outConfidence");
+      if (typeof img.confidence === "number") {
+        confEl.textContent = `Confidence: ${Math.round(img.confidence * 100)}%`;
+        confEl.style.display = "inline-flex";
+      } else {
+        confEl.style.display = "none";
+      }
+
+      document.getElementById("outCategoryEdit").value = img.suggested_category || "Other civic issues";
+      document.getElementById("outDescEdit").value = img.description || "";
+      document.getElementById("outAction").textContent = img.recommended_action || "";
+      document.getElementById("outSeverityBadge").innerHTML = window.CG_UI.severityBadge(sev.severity);
+      document.getElementById("outSeverityReason").textContent = sev.reason || "";
+      document.getElementById("outSeverityMeta").textContent = `Suggested Priority: ${sev.suggested_priority || "Normal"} · Recommended Response: ${sev.recommended_response || ""} (Advisory only — admins may override)`;
+    } catch (err) {
+      window.CG_UI.showToast(err.message, "error");
+    } finally {
+      scanBar.style.display = "none";
+      btn.disabled = false;
+      btn.textContent = window.CG_I18N.t("btn_analyze_ai");
+    }
+  });
+
+  document.getElementById("useInReportBtn").addEventListener("click", () => {
+    const prefill = {
+      detected_issue: document.getElementById("outDetectedIssue").textContent,
+      suggested_category: document.getElementById("outCategoryEdit").value,
+      description: document.getElementById("outDescEdit").value,
+      raw: lastPayload
+    };
+    sessionStorage.setItem("cg_ai_prefill", JSON.stringify(prefill));
+    window.location.href = "/report";
+  });
+});
+</script>
+{% endblock %}

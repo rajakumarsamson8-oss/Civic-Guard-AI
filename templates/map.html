@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}Live Civic Map{% endblock %}
+
+{% block header_title %}
+<span data-i18n="nav_map">Live Civic Map</span>
+{% endblock %}
+
+{% block head_extra %}
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+/>
+
+<style>
+    #civicMapCanvas {
+        height: 480px;
+        width: 100%;
+        border-radius: 16px;
+        overflow: hidden;
+        background: var(--input-bg);
+        z-index: 1;
+    }
+
+    .map-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+        gap: 16px;
+    }
+
+    .map-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+        align-items: end;
+    }
+
+    .map-issue-item {
+        cursor: pointer;
+        padding: 12px;
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        background: var(--input-bg);
+        transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .map-issue-item:hover {
+        border-color: var(--accent-cyan);
+        transform: translateY(-2px);
+    }
+
+    .map-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    @media (max-width: 850px) {
+        .map-layout {
+            grid-template-columns: 1fr;
+        }
+
+        #civicMapCanvas {
+            height: 420px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        #civicMapCanvas {
+            height: 350px;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div style="margin-bottom:20px;">
+    <h1 class="gradient-heading page-title" data-i18n="map_title">
+        Live Civic Issue Heatmap
+    </h1>
+
+    <p class="page-subtitle" data-i18n="map_subtitle">
+        Real-time civic complaints, location markers and severity filters.
+    </p>
+</div>
+
+
+<!-- MAP FILTERS -->
+<section class="glass-card" style="margin-bottom:20px;padding:18px;">
+
+    <div class="map-filter-grid">
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="mapFilterCategory">
+                Category
+            </label>
+
+            <select id="mapFilterCategory" class="form-select">
+                <option value="">All Categories</option>
+                <option value="Potholes and damaged roads">Potholes and damaged roads</option>
+                <option value="Garbage accumulation">Garbage accumulation</option>
+                <option value="Water leakage">Water leakage</option>
+                <option value="Drainage problems">Drainage problems</option>
+                <option value="Broken streetlights">Broken streetlights</option>
+                <option value="Damaged public infrastructure">Damaged public infrastructure</option>
+                <option value="Other civic issues">Other civic issues</option>
+            </select>
+        </div>
+
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="mapFilterStatus">
+                Status
+            </label>
+
+            <select id="mapFilterStatus" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Pending Verification">Pending Verification</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Reopened">Reopened</option>
+            </select>
+        </div>
+
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="mapFilterSeverity">
+                Severity
+            </label>
+
+            <select id="mapFilterSeverity" class="form-select">
+                <option value="">All Severities</option>
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+                <option value="CRITICAL">CRITICAL</option>
+            </select>
+        </div>
+
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="mapSearchInput">
+                Search Location
+            </label>
+
+            <input
+                id="mapSearchInput"
+                class="form-control"
+                type="text"
+                placeholder="Search area or address..."
+                autocomplete="off"
+            />
+        </div>
+
+
+        <div class="map-actions">
+            <button
+                id="toggleHeatmapBtn"
+                type="button"
+                class="btn btn-glass btn-sm"
+            >
+                Toggle Heatmap
+            </button>
+
+            <button
+                id="nearMeBtn"
+                type="button"
+                class="btn btn-primary btn-sm"
+            >
+                Near Me
+            </button>
+        </div>
+
+    </div>
+</section>
+
+
+<!-- MAP AND COMPLAINT LIST -->
+<div class="map-layout">
+
+    <!-- OPENSTREETMAP -->
+    <section class="glass-card" style="padding:14px;">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h2 style="font-size:1.05rem;">
+                Live Complaint Map
+            </h2>
+
+            <span class="badge">
+                OpenStreetMap
+            </span>
+        </div>
+
+        <div
+            id="civicMapCanvas"
+            role="region"
+            aria-label="Interactive civic complaint map"
+        ></div>
+
+        <p style="font-size:0.76rem;margin-top:10px;opacity:0.7;">
+            Map data © OpenStreetMap contributors.
+        </p>
+
+    </section>
+
+
+    <!-- COMPLAINTS PANEL -->
+    <section class="glass-card" style="padding:16px;display:flex;flex-direction:column;gap:14px;">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 style="font-size:1.08rem;">
+                Reported Issues
+            </h2>
+
+            <span class="badge">
+                <span id="mapCount">0</span> Reports
+            </span>
+        </div>
+
+
+        <!-- SELECTED COMPLAINT DETAILS -->
+        <div
+            id="selectedIssueDetail"
+            class="glass-card"
+            style="display:none;padding:14px;border-color:var(--glass-border-glow);"
+        ></div>
+
+
+        <!-- COMPLAINT LIST -->
+        <div
+            id="mapIssuesList"
+            style="display:flex;flex-direction:column;gap:10px;max-height:410px;overflow-y:auto;"
+        >
+            <p style="opacity:0.7;">
+                Loading complaints...
+            </p>
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+></script>
+
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+
+{% endblock %}
