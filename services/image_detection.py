@@ -4,6 +4,8 @@ import base64
 import json
 import os
 import re
+import subprocess
+import time
 
 import requests
 
@@ -71,13 +73,49 @@ def _extract_json_block(text):
     return parsed
 
 
+def _ensure_local_ollama(ollama_base_url):
+    """On Windows, start the local Ollama server if it is installed but stopped."""
+    from urllib.parse import urlparse
+
+    parsed = urlparse(ollama_base_url)
+    if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        return
+
+    try:
+        requests.get(f"{ollama_base_url}/api/tags", timeout=2)
+        return
+    except requests.RequestException:
+        pass
+
+    if os.name == "nt":
+        try:
+            subprocess.Popen(
+                ["ollama", "serve"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except (OSError, FileNotFoundError):
+            return
+
+        # Give Ollama a few seconds to start listening.
+        for _ in range(10):
+            time.sleep(1)
+            try:
+                requests.get(f"{ollama_base_url}/api/tags", timeout=2)
+                return
+            except requests.RequestException:
+                continue
+
+
 def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
     """Analyze a civic issue image using an Ollama-hosted LLaVA model."""
 
     ollama_base_url = (
         os.environ.get("OLLAMA_BASE_URL") or "http://127.0.0.1:11434"
     ).strip().rstrip("/")
-    model_name = (os.environ.get("OLLAMA_VISION_MODEL") or "llava").strip()
+    # Use the exact 7B tag installed on the user's computer by default.
+    model_name = (os.environ.get("OLLAMA_VISION_MODEL") or "llava:7b").strip()
 
     if not image_bytes:
         return {
@@ -110,6 +148,7 @@ def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
     )
 
     try:
+        _ensure_local_ollama(ollama_base_url)
         image_base64 = base64.b64encode(image_bytes).decode("ascii")
         payload = {
             "model": model_name,
