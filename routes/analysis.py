@@ -16,16 +16,29 @@ def inspect_issue():
     category = (request.form.get("category") or "Other civic issues").strip()
     photo = request.files.get("photo")
 
-    image_result = {"analyzed": False, "message": "No image provided for vision analysis."}
+    image_result = {
+        "analyzed": False,
+        "message": "No image provided for vision analysis."
+    }
+
     if photo and photo.filename:
         ext = photo.filename.rsplit(".", 1)[-1].lower() if "." in photo.filename else ""
+
         if ext not in ALLOWED_EXTENSIONS:
             return jsonify({"error": "Unsupported file type. Use JPG, PNG, or WEBP."}), 400
+
         raw_bytes = photo.read()
+
         if len(raw_bytes) > 8 * 1024 * 1024:
             return jsonify({"error": "Image exceeds 8 MB limit."}), 400
+
         mime = photo.mimetype or "image/jpeg"
-        image_result = analyze_civic_image(raw_bytes, mime_type=mime, language=language)
+        image_result = analyze_civic_image(
+            raw_bytes,
+            mime_type=mime,
+            language=language
+        )
+
         if image_result.get("analyzed") and image_result.get("suggested_category"):
             category = image_result["suggested_category"]
 
@@ -48,10 +61,14 @@ def lookup_address():
         lat = float(request.args.get("lat", ""))
         lng = float(request.args.get("lng", ""))
     except ValueError:
-        return jsonify({"error": "Valid numeric lat and lng query parameters are required."}), 400
+        return jsonify({
+            "error": "Valid numeric lat and lng query parameters are required."
+        }), 400
 
     if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-        return jsonify({"error": "Coordinates out of valid geographic bounds."}), 400
+        return jsonify({
+            "error": "Coordinates out of valid geographic bounds."
+        }), 400
 
     lang = request.args.get("lang", "en")
     return jsonify(reverse_geocode(lat, lng, language=lang))

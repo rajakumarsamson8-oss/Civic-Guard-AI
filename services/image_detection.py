@@ -1,4 +1,5 @@
-"""Cloudflare Workers AI Llama Vision civic issue detection service."""
+0
+"""Civic Guard AI - Local Ollama LLaVA image detection."""
 
 import base64
 import json
@@ -9,39 +10,31 @@ import requests
 from translations import SUPPORTED_CATEGORIES
 
 
-MODEL_ID = "@cf/meta/llama-3.2-11b-vision-instruct"
-
-
-def _normalize_category(raw):
+def normalize_category(raw):
     if not raw:
         return "Other civic issues"
 
     low = str(raw).strip().lower()
 
     for category in SUPPORTED_CATEGORIES:
-        if category.lower() == low or low in category.lower() or category.lower() in low:
+        if low == category.lower() or low in category.lower():
             return category
 
     keyword_map = {
         "pothole": "Potholes and damaged roads",
         "road": "Potholes and damaged roads",
-        "asphalt": "Potholes and damaged roads",
         "garbage": "Garbage accumulation",
         "trash": "Garbage accumulation",
         "waste": "Garbage accumulation",
         "litter": "Garbage accumulation",
         "water": "Water leakage",
         "leak": "Water leakage",
-        "pipe": "Water leakage",
         "drain": "Drainage problems",
         "sewage": "Drainage problems",
         "flood": "Drainage problems",
         "streetlight": "Broken streetlights",
         "lamp": "Broken streetlights",
         "light": "Broken streetlights",
-        "infrastructure": "Damaged public infrastructure",
-        "bench": "Damaged public infrastructure",
-        "sidewalk": "Damaged public infrastructure",
     }
 
     for keyword, category in keyword_map.items():
@@ -51,130 +44,114 @@ def _normalize_category(raw):
     return "Other civic issues"
 
 
-def _extract_json_block(text):
-    cleaned = text.strip()
+def extract_json(text):
+    text = str(text or "").strip()
 
-    fence = re.search(
-        r"```(?:json)?\s*(\{.*?\})\s*```",
-        cleaned,
-        re.DOTALL | re.IGNORECASE,
-    )
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if not match:
+        raise ValueError("AI did not return valid JSON.")
 
-    if fence:
-        cleaned = fence.group(1)
-    else:
-        brace = re.search(r"\{.*\}", cleaned, re.DOTALL)
-        if brace:
-            cleaned = brace.group(0)
+    result = json.loads(match.group())
+    if not isinstance(result, dict):
+        raise ValueError("Invalid AI response format.")
 
-    return json.loads(cleaned)
+    return result
 
 
 def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
-    """Analyze a civic issue image using Cloudflare Workers AI."""
+    """Analyze a civic issue photograph using local LLaVA."""
 
-    account_id = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+    base_url = (
+        os.environ.get("OLLAMA_BASE_URL")
+        or "http://127.0.0.1:11434"
+    ).strip().rstrip("/")
 
-    # Supports either variable name in Render.
-    api_token = (
-        os.environ.get("CLOUDFLARE_AUTH_TOKEN")
-        or os.environ.get("CLOUDFLARE_API_TOKEN")
-        or ""
+    model = (
+        os.environ.get("OLLAMA_VISION_MODEL")
+        or "llava:7b"
     ).strip()
 
-    if not account_id or not api_token:
+    if not image_bytes:
         return {
             "analyzed": False,
-            "error_code": "cloudflare_configuration_missing",
-            "message": "Cloudflare Account ID or API token is not configured."
+            "message": "No image was provided."
         }
 
     if language == "ta":
         language_instruction = (
-            "Write detected_issue, description, recommended_action and "
-            "severity_reason in Tamil. Keep suggested_category in English."
+            "Write the description and recommendations in Tamil. "
+            "Keep suggested_category in English."
         )
     else:
-        language_instruction = "Write all fields in clear English."
+        language_instruction = "Write all fields in English."
 
-    prompt = (
-        "You are CIVIC GUARD AI, a smart-city civic issue image inspector. "
-        "Carefully inspect the photograph. Report only problems that are "
-        "actually visible. Never invent an issue. If no civic issue is visible, "
-        "say so honestly. "
-        f"Choose exactly one suggested_category from this list: "
-        f"{json.dumps(SUPPORTED_CATEGORIES, ensure_ascii=False)}. "
-        f"{language_instruction} "
-        "Return ONLY valid JSON with these keys: "
-        "detected_issue, suggested_category, description, "
-        "recommended_action, severity_hint, severity_reason, confidence. "
-        "severity_hint must be LOW, MEDIUM, HIGH or CRITICAL. "
-        "confidence must be a number from 0 to 1 only if genuinely estimated; "
-        "otherwise use null. Do not include Markdown."
-    )
+    prompt = f"""
+You are Civic Guard AI, an expert civic issue detector.
 
-    endpoint = (
-        f"https://api.cloudflare.com/client/v4/accounts/"
-        f"{account_id}/ai/run/{MODEL_ID}"
-    )
+Carefully inspect the attached photograph.
+Identify visible civic problems such as:
+- Potholes and damaged roads
+- Garbage accumulation
+- Water leakage
+- Drainage problems
+- Broken streetlights
+- Damaged public infrastructure
+
+Do not invent problems that are not visible.
+
+Choose one category from this list:
+{json.dumps(SUPPORTED_CATEGORIES, ensure_ascii=False)}
+
+{language_instruction}
+
+Return ONLY a JSON object with these fields:
+{{
+  "detected_issue": "detected issue",
+  "suggested_category": "one category",
+  "description": "what is visible",
+  "recommended_action": "what should be done",
+  "severity_hint": "LOW, MEDIUM, HIGH or CRITICAL",
+  "severity_reason": "reason for severity",
+  "confidence": 0.85
+}}
+"""
 
     try:
-        image_base64 = base64.b64encode(image_bytes).decode("ascii")
+        # Check whether Ollama is running.
+        requests.get(f"{base_url}/api/tags", timeout=5)
+
+        image_data = base64.b64encode(image_bytes).decode("utf-8")
 
         payload = {
-            "prompt": prompt,
-            "image": image_base64,
-            "temperature": 0.2,
-            "max_tokens": 700
+            "model": model,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": prompt,
+                    "images": [image_data]
+                }
+            ],
+            "stream": False,
+            "format": "json",
+            "options": {
+                "temperature": 0.2
+            }
         }
 
         response = requests.post(
-            endpoint,
-            headers={
-                "Authorization": f"Bearer {api_token}",
-                "Content-Type": "application/json"
-            },
+            f"{base_url}/api/chat",
             json=payload,
-            timeout=120
+            timeout=240
         )
 
-        if response.status_code != 200:
-            return {
-                "analyzed": False,
-                "error_code": "cloudflare_api_error",
-                "message": (
-                    f"Cloudflare returned HTTP {response.status_code}. "
-                    "Check your API token, account ID, model access and usage limits."
-                )
-            }
+        response.raise_for_status()
 
-        body = response.json()
+        result = response.json()
+        answer = result.get("message", {}).get("content", "")
 
-        if not body.get("success", True):
-            return {
-                "analyzed": False,
-                "error_code": "cloudflare_model_error",
-                "message": "Cloudflare could not complete image analysis."
-            }
+        data = extract_json(answer)
 
-        result = body.get("result") or {}
-        raw_text = (
-            result.get("response")
-            or body.get("response")
-            or ""
-        ).strip()
-
-        if not raw_text:
-            return {
-                "analyzed": False,
-                "error_code": "empty_ai_response",
-                "message": "Cloudflare returned an empty image analysis."
-            }
-
-        parsed = _extract_json_block(raw_text)
-
-        confidence = parsed.get("confidence")
-
+        confidence = data.get("confidence")
         if (
             isinstance(confidence, bool)
             or not isinstance(confidence, (int, float))
@@ -183,54 +160,66 @@ def analyze_civic_image(image_bytes, mime_type="image/jpeg", language="en"):
             confidence = None
 
         severity = str(
-            parsed.get("severity_hint") or ""
+            data.get("severity_hint", "MEDIUM")
         ).upper().strip()
 
         if severity not in ("LOW", "MEDIUM", "HIGH", "CRITICAL"):
-            severity = None
+            severity = "MEDIUM"
 
         return {
             "analyzed": True,
-            "detected_issue": str(
-                parsed.get("detected_issue")
-                or "Civic issue not clearly identified"
-            ).strip(),
-            "suggested_category": _normalize_category(
-                parsed.get("suggested_category")
+            "detected_issue": str(data.get("detected_issue", "")),
+            "suggested_category": normalize_category(
+                data.get("suggested_category")
             ),
-            "description": str(
-                parsed.get("description") or ""
-            ).strip(),
+            "description": str(data.get("description", "")),
             "recommended_action": str(
-                parsed.get("recommended_action") or ""
-            ).strip(),
+                data.get("recommended_action", "")
+            ),
             "severity_hint": severity,
             "severity_reason": str(
-                parsed.get("severity_reason") or ""
-            ).strip(),
+                data.get("severity_reason", "")
+            ),
             "confidence": (
                 round(float(confidence), 3)
                 if confidence is not None else None
             )
         }
 
+    except requests.ConnectionError:
+        return {
+            "analyzed": False,
+            "error_code": "ollama_connection_error",
+            "message": (
+                "Cannot connect to Ollama. "
+                "Make sure Ollama is running on port 11434."
+            )
+        }
+
     except requests.Timeout:
         return {
             "analyzed": False,
-            "error_code": "cloudflare_timeout",
-            "message": "Image analysis took too long. Please try again."
+            "error_code": "ollama_timeout",
+            "message": "LLaVA took too long. Please try again."
         }
 
-    except requests.RequestException:
+    except requests.HTTPError as exc:
         return {
             "analyzed": False,
-            "error_code": "cloudflare_network_error",
-            "message": "Could not connect to Cloudflare Workers AI."
+            "error_code": "ollama_api_error",
+            "message": f"Ollama API error: {exc}"
         }
 
     except (ValueError, KeyError, TypeError) as exc:
         return {
             "analyzed": False,
-            "error_code": "parse_error",
-            "message": f"Unable to parse Cloudflare Vision output: {exc}"
+            "error_code": "analysis_error",
+            "message": f"Image analysis failed: {exc}"
+        }
+
+    except requests.RequestException as exc:
+        return {
+            "analyzed": False,
+            "error_code": "ollama_network_error",
+            "message": f"Ollama connection failed: {exc}"
         }

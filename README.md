@@ -1,29 +1,82 @@
 # CIVIC GUARD AI — Smart City Civic Management Platform
 
-An AI-powered smart-city civic complaint reporting, classification, mapping, and repair verification platform built with Python Flask, SQLAlchemy, Gemini AI, Google Maps API, and a futuristic Liquid Glass / Glassmorphism UI with English and Tamil (தமிழ்) support.
+An intelligent, bilingual (**English & Tamil / தமிழ்**) Smart City Civic Management Platform built with a **React.js + Vite** Liquid Glass frontend and a decoupled **Python Flask REST API** backend with **SQLite / Neon PostgreSQL**, **Leaflet + OpenStreetMap**, **Ollama (`qwen2.5vl:3b` & `qwen2.5:3b`)**, and an explainable **Civic Intelligence Engine**.
 
-## Features Implemented
-1. **Liquid Glass UI & Theme Switch**: Dark navy / midnight-blue aurora interface with frosted glass cards, cyan-teal-violet-purple accents, responsive desktop sidebar & mobile drawer, and Dark/Light theme toggle.
-2. **AI Image Detection (`/ai-detection` & `/report`)**: Secure backend integration with Gemini Vision API to detect civic issues, suggest categories, and recommend actions without fabricating detections when unconfigured.
-3. **AI Severity Detection**: Combines deterministic safety rules and Gemini AI to classify issues as `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL` (advisory only; administrators can override with audit reason).
-4. **Bilingual Civic AI Chatbot (`/chatbot` & Floating Widget)**: Floating glowing chatbot accessible from every page, supporting English and Tamil (தமிழ்) with live DB complaint status lookup.
-5. **Duplicate Complaint Detection**: Compares category, Haversine distance, time window, and text similarity to warn citizens of nearby duplicates without auto-discarding reports.
-6. **Automatic GPS Location**: Browser Geolocation API (explicit user permission) + Google Geocoding API reverse geocoding + manual coordinate adjustment.
-7. **Civic Points & Leaderboard (`/leaderboard`)**: Gamified points (+10 valid complaint, +20 verified resolved issue, +5 helpful verification), achievement badges, and duplicate-award protection.
-8. **Before & After Verification (`/verification`)**: Side-by-side original and after-repair photo review; issues only become `Resolved` after citizen confirmation.
-9. **Live Civic Issue Heatmap (`/map`)**: Google Maps API markers, `HeatmapLayer`, category/status/severity filters, location search, and proximity sorting using real database coordinates.
-10. **Protected Admin Dashboard (`/admin`)**: Role-based municipal command center for reviewing AI output, overriding severity, assigning departments, uploading after-repair photos, and viewing analytics.
+> For free-tier cloud deployment (Vercel, Render, Neon PostgreSQL, Cloudinary, Cloudflare Tunnel) and PyCharm setup, see **[DEPLOYMENT.md](DEPLOYMENT.md)**.
 
-## Quick Start
-1. Copy `.env.example` to `.env` and fill in your `SECRET_KEY`, `GEMINI_API_KEY`, and `GOOGLE_MAPS_API_KEY`.
-2. (Optional) To bootstrap an administrator account automatically on startup, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in `.env`.
-3. Activate the virtual environment and run:
-   ```powershell
-   .\venv\Scripts\python.exe app.py
-   ```
-4. Open `http://127.0.0.1:5000` in your browser.
+---
 
-## Running Tests
+## Core Architecture & Features
+
+- **Frontend (`frontend/`)**: React 18 + Vite 6 dark Liquid Glass UI with Dark/Light theme switching, instant English/Tamil switching, route-level lazy loading (`React.lazy` + `<Suspense>`), accessibility focus states, and responsive desktop/tablet/mobile layouts.
+- **Backend (`backend/`)**: Python Flask REST API with two-role RBAC (Citizen vs. Administrator), Bearer JWT + HttpOnly session support, Gunicorn WSGI entry (`backend/wsgi.py`), fail-closed production security config, and idempotent SQLite→PostgreSQL migration tooling (`backend/migrations/sqlite_to_postgres.py`).
+- **Civic Reporting & Verification**:
+  - Citizen reporting (`/report`) with photo validation, optional GPS detection + OpenStreetMap picker, near-duplicate warnings (`409`), and unique `CG-YYYY-NNNN` IDs.
+  - Tracking timeline (`/reports`) and side-by-side Before/After repair verification (`/verification`) with one-time `+20` verified resolution Civic Points and admin approval gates.
+- **Civic Intelligence Engine (`/intelligence` & Admin Alerts)**:
+  1. Smart explainable complaint priority scoring (0–100) with anti-duplicate inflation guard.
+  2. Geographic hotspot clustering (approximate public coordinates; precise coordinates restricted to admin RBAC).
+  3. Recurring/duplicate trend detection.
+  4. Department performance & backlog analytics derived strictly from valid timestamps.
+  5. Advisory predictive maintenance signals.
+  6. Aggregated, PII-free AI executive admin brief (`en`/`ta`) with deterministic offline fallback.
+  7. Emergency public-safety alert queue for critical hazards.
+- **Smart Civic Map (`/map`)**: OpenStreetMap + Leaflet markers, `leaflet.heat` severity-weighted heatmap toggle, optional Phase 7 hotspot rings, GPS **Near Me**, category/status/severity filters, and `?ref=CG-YYYY-NNNN` auto-focus.
+- **Bilingual Voice & AI Assistant**:
+  - `VoiceAssistantInput` (`ta-IN` / `en-IN` via browser Web Speech API, zero paid APIs, preview/edit before submit).
+  - Context-aware multi-turn `/chatbot` + floating assistant drawer grounded in live public statistics and secure per-user complaint status lookup.
+- **Optional Persistent Media & Local AI Gateway**:
+  - Optional Cloudinary REST storage (`MEDIA_STORAGE_MODE=auto`) with automatic fallback to local `uploads/`.
+  - Local `backend/ai_gateway.py` (`127.0.0.1:11435`) for secure Cloudflare Tunnel access to local Ollama without exposing port `11434`.
+
+---
+
+## Quick Start (Local Development)
+
+### 1. Environment Setup
 ```powershell
-.\venv\Scripts\python.exe -m pytest -v
+Copy-Item .env.example .env
 ```
+By default, `DATABASE_URL=` is blank so the backend uses local `civic_guard.db`.
+
+### 2. Start the Flask Backend
+```powershell
+.\venv\Scripts\python.exe backend\app.py
+```
+Backend health check: `http://127.0.0.1:5000/api/health`
+
+*(Optional admin promotion: run `.\venv\Scripts\python.exe promote_admin.py` or set `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` temporarily in `.env`.)*
+
+### 3. Start the React + Vite Frontend
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+Open `http://127.0.0.1:5173` in your browser. Vite proxies `/api` and `/uploads` automatically to `http://127.0.0.1:5000`.
+
+### 4. Optional Local AI Setup (Ollama)
+```powershell
+ollama pull qwen2.5vl:3b
+ollama pull qwen2.5:3b
+ollama serve
+```
+All complaint reporting, map, intelligence, and chatbot features continue working with rule-based / deterministic offline fallbacks when Ollama is not running.
+
+---
+
+## Automated Tests & Production Build Verification
+
+```powershell
+# Run full backend pytest suite
+.\venv\Scripts\python.exe -m pytest backend\tests\test_backend_api.py backend\tests\test_migration.py backend\tests\test_ai_phase6.py backend\tests\test_intelligence_phase7.py backend\tests\test_phase8_stage3.py backend\tests\test_deployment_phase9.py backend\tests\test_stage2_media_and_migration.py -v
+
+# Build production React bundle
+cd frontend
+npm run build
+```
+
+---
+
+## Legacy Files Note
+Root monolithic Flask files (`app.py`, `routes/`, `templates/`, `static/`) remain preserved from Phase 1 for reference; active development and deployment use `backend/` and `frontend/`.

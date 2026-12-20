@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: civic-guard-ai-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_EXPIRES_HOURS
+        value: "24"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: AI_PROVIDER_MODE
+        value: gateway
+      - key: MEDIA_STORAGE_MODE
+        value: auto
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: CLOUDINARY_UPLOAD_FOLDER
+        value: civic-guard-ai
+      - key: ALLOW_LOCAL_OLLAMA_IN_PROD
+        value: "false"
+      - key: OLLAMA_GATEWAY_URL
+        sync: false
+      - key: OLLAMA_GATEWAY_TOKEN
+        sync: false
+      - key: OLLAMA_VISION_MODEL
+        value: qwen2.5vl:3b
+      - key: OLLAMA_CHAT_MODEL
+        value: qwen2.5:3b
+      - key: BOOTSTRAP_ADMIN_NAME
+        value: Municipal Administrator
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
