@@ -4,7 +4,7 @@ import io
 import json
 import os
 from PIL import Image, ImageOps
-from services.ollama_client import extract_json_object, get_ollama_config, ollama_chat
+from services.ollama_client import extract_json_object, get_active_models, ollama_chat
 from translations import SUPPORTED_CATEGORIES
 
 
@@ -98,8 +98,7 @@ def analyze_civic_image(image_bytes: bytes, mime_type: str = "image/jpeg", langu
     except ValueError as exc:
         return {"analyzed": False, "advisory_only": True, "error_code": "invalid_image", "message": str(exc)}
 
-    cfg = get_ollama_config()
-    vision_model = cfg["vision_model"]
+    vision_model, _ = get_active_models()
 
     lang_instruction = (
         "Write detected_issue, description, recommended_action, and severity_reason in Tamil (தமிழ்). "
@@ -218,8 +217,7 @@ def compare_repair_images(before_bytes: bytes | None, after_bytes: bytes | None,
             "advisory_only": True,
         }
 
-    cfg = get_ollama_config()
-    vision_model = cfg["vision_model"]
+    vision_model, _ = get_active_models()
     prompt = f"""
 You are a municipal repair verification assistant.
 Image 1 is the BEFORE photograph of a reported civic issue ({category}: {title}).

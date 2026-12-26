@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from models import Complaint, Department
 from services.location_service import haversine_meters
-from services.ollama_client import get_ollama_config, ollama_chat
+from services.ollama_client import get_active_models, ollama_chat
 
 SEVERITY_BASE_WEIGHT = {
     "LOW": 15,
@@ -538,10 +538,10 @@ def generate_admin_brief(
         f"Aggregated Metrics:\n{json.dumps(aggregated_stats, ensure_ascii=False)}"
     )
 
-    cfg = get_ollama_config()
+    _, chat_model = get_active_models()
     ok, content, err_code = ollama_chat(
         messages=[{"role": "user", "content": prompt}],
-        model=cfg["chat_model"],
+        model=chat_model,
         temperature=0.25,
     )
 
@@ -549,7 +549,7 @@ def generate_admin_brief(
         return {
             "summary": content,
             "ai_powered": True,
-            "model": cfg["chat_model"],
+            "model": chat_model,
             "advisory_only": True,
             "aggregated_metrics": aggregated_stats,
         }

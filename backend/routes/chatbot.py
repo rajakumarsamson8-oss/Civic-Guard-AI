@@ -7,7 +7,7 @@ from database import db
 from models import ChatHistory, Complaint, Department
 from routes.helpers import get_current_user
 from services.intelligence_engine import build_public_intelligence_overview
-from services.ollama_client import get_ollama_config, ollama_chat
+from services.ollama_client import get_active_models, ollama_chat
 from translations import SUPPORTED_CATEGORIES
 
 chatbot_bp = Blueprint("chatbot", __name__, url_prefix="/api/chatbot")
@@ -191,10 +191,10 @@ def send_message():
 
     messages = [{"role": "system", "content": system_prompt}, *prior_turns, {"role": "user", "content": user_msg}]
 
-    cfg = get_ollama_config()
+    _, chat_model = get_active_models()
     ok, reply, err_code = ollama_chat(
         messages=messages,
-        model=cfg["chat_model"],
+        model=chat_model,
         temperature=0.35,
         num_predict=240,
     )
@@ -210,6 +210,6 @@ def send_message():
     return jsonify({
         "reply": reply,
         "ai_powered": ai_powered,
-        "model": cfg["chat_model"] if ai_powered else "rule-fallback",
+        "model": chat_model if ai_powered else "rule-fallback",
         "ai_error": None if ai_powered else err_code,
     })

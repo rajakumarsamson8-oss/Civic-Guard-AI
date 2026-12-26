@@ -113,6 +113,13 @@ class Config:
     AI_MAX_IMAGE_DIM = int(os.environ.get("AI_MAX_IMAGE_DIM", "1280"))
     AI_RATE_LIMIT_PER_MINUTE = int(os.environ.get("AI_RATE_LIMIT_PER_MINUTE", "15"))
 
+    # Optional Cloudflare Workers AI Configuration (Free-tier compatible; production opt-in)
+    CLOUDFLARE_ACCOUNT_ID = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
+    CLOUDFLARE_API_TOKEN = (os.environ.get("CLOUDFLARE_API_TOKEN") or "").strip()
+    CF_AI_CHAT_MODEL = (os.environ.get("CF_AI_CHAT_MODEL") or "@cf/google/gemma-4-26b-a4b-it").strip()
+    CF_AI_VISION_MODEL = (os.environ.get("CF_AI_VISION_MODEL") or "@cf/google/gemma-4-26b-a4b-it").strip()
+    CF_AI_TIMEOUT_SECONDS = max(1, int(os.environ.get("CF_AI_TIMEOUT_SECONDS", "45")))
+
     # Duplicate Detection Settings
     DUPLICATE_RADIUS_METERS = float(os.environ.get("DUPLICATE_RADIUS_METERS", "250"))
     DUPLICATE_WINDOW_DAYS = int(os.environ.get("DUPLICATE_WINDOW_DAYS", "14"))

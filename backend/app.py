@@ -23,6 +23,7 @@ from routes.intelligence import intelligence_bp
 from routes.leaderboard import leaderboard_bp
 from routes.notifications import notifications_bp
 from services.media_storage import get_media_storage_status
+from services.ollama_client import get_active_models, get_ollama_config, resolve_ai_provider
 
 
 def create_app(test_config=None):
@@ -31,6 +32,7 @@ def create_app(test_config=None):
 
     if test_config:
         app.config.update(test_config)
+        app.config["_EXPLICIT_TEST_OVERRIDES"] = set(test_config.keys())
 
     validate_production_config(app.config)
 
@@ -69,6 +71,15 @@ def create_app(test_config=None):
         except Exception:
             db_ready = False
 
+        cfg = get_ollama_config()
+        explicit = app.config.get("_EXPLICIT_TEST_OVERRIDES", set())
+        if "AI_PROVIDER_MODE" in explicit:
+            cfg["provider_mode"] = str(app.config["AI_PROVIDER_MODE"]).strip().lower()
+        if "FLASK_ENV" in explicit:
+            cfg["flask_env"] = str(app.config["FLASK_ENV"]).strip().lower()
+        provider_info = resolve_ai_provider(cfg)
+        vision_model, chat_model = get_active_models(cfg, provider_info)
+
         status_code = 200 if db_ready else 503
         return jsonify({
             "status": "ok" if db_ready else "degraded",
@@ -76,9 +87,10 @@ def create_app(test_config=None):
             "environment": app.config.get("FLASK_ENV", "development"),
             "db_ready": db_ready,
             "media_storage": get_media_storage_status()["resolved_backend"],
-            "ai_provider_mode": app.config.get("AI_PROVIDER_MODE", "auto"),
-            "vision_model": app.config.get("OLLAMA_VISION_MODEL"),
-            "chat_model": app.config.get("OLLAMA_CHAT_MODEL"),
+            "ai_provider_mode": cfg["provider_mode"],
+            "ai_provider": provider_info.get("resolved_provider"),
+            "vision_model": vision_model,
+            "chat_model": chat_model,
         }), status_code
 
     @app.get("/uploads/<path:filename>")
