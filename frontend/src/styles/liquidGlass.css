@@ -74,8 +74,16 @@
   --badge-verify-fg: #5EEAD4;
   --badge-verify-border: rgba(20, 184, 166, 0.38);
 
-  --input-bg: rgba(8, 17, 36, 0.84);
-  --input-border: rgba(56, 189, 248, 0.22);
+  --input-bg: rgba(9, 20, 42, 0.86);
+  --input-bg-hover: rgba(13, 27, 56, 0.92);
+  --input-bg-solid: #09142A;
+  --input-bg-disabled: rgba(14, 29, 60, 0.56);
+  --input-border: rgba(56, 189, 248, 0.24);
+  --input-border-hover: rgba(56, 189, 248, 0.45);
+  --input-border-disabled: rgba(148, 163, 184, 0.20);
+  --input-placeholder: #7D92AE;
+  --input-shadow: inset 0 1px 2px rgba(2, 8, 23, 0.35), 0 1px 0 rgba(255, 255, 255, 0.04);
+  --input-focus-ring: rgba(34, 211, 238, 0.22);
   --select-option-bg: #0B1730;
   --progress-track-bg: rgba(148, 163, 184, 0.14);
 
@@ -171,7 +179,15 @@
   --badge-verify-border: rgba(8, 145, 178, 0.30);
 
   --input-bg: rgba(255, 255, 255, 0.94);
-  --input-border: rgba(14, 116, 144, 0.20);
+  --input-bg-hover: #FFFFFF;
+  --input-bg-solid: #FFFFFF;
+  --input-bg-disabled: rgba(226, 238, 252, 0.72);
+  --input-border: rgba(14, 116, 144, 0.24);
+  --input-border-hover: rgba(2, 132, 199, 0.48);
+  --input-border-disabled: rgba(148, 163, 184, 0.30);
+  --input-placeholder: #64748B;
+  --input-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --input-focus-ring: rgba(2, 132, 199, 0.18);
   --select-option-bg: #FFFFFF;
   --progress-track-bg: rgba(15, 23, 42, 0.08);
 
@@ -250,11 +266,15 @@ body.has-custom-cursor select {
   cursor: none !important;
 }
 
+body.has-custom-cursor input:not([type]),
 body.has-custom-cursor input[type="text"],
 body.has-custom-cursor input[type="email"],
 body.has-custom-cursor input[type="password"],
 body.has-custom-cursor input[type="number"],
 body.has-custom-cursor input[type="tel"],
+body.has-custom-cursor input[type="search"],
+body.has-custom-cursor input[type="url"],
+body.has-custom-cursor input[type="date"],
 body.has-custom-cursor textarea {
   cursor: text !important;
 }
@@ -783,8 +803,9 @@ body.has-custom-cursor .cg-cursor-ring.is-hidden {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 11px 20px;
-  border-radius: 13px;
+  min-height: 46px;
+  padding: 10px 20px;
+  border-radius: 12px;
   font-weight: 600;
   font-size: 0.90rem;
   font-family: inherit;
@@ -847,9 +868,10 @@ body.has-custom-cursor .cg-cursor-ring.is-hidden {
 }
 
 .btn-sm {
-  padding: 7px 14px;
+  min-height: 36px;
+  padding: 6px 14px;
   font-size: 0.82rem;
-  border-radius: 11px;
+  border-radius: 10px;
 }
 
 /* Theme & Language Switchers */
@@ -1114,56 +1136,45 @@ body.has-custom-cursor .cg-cursor-ring.is-hidden {
 }
 
 .form-label {
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-secondary);
+  line-height: 1.4;
+  letter-spacing: 0.005em;
 }
 
-.form-control, .form-select, .form-control:disabled,
-.form-select:disabled,
-.form-textarea:disabled {
-  opacity: 0.72;
-  cursor: not-allowed;
-  background: var(--surface-subtle);
-  border-style: dashed;
-  color: var(--text-muted);
-}
-
-input[type="file"].form-control {
-  padding: 8px 10px;
-  font-size: 0.84rem;
-}
-
-input[type="file"].form-control::file-selector-button {
-  margin-right: 10px;
-  padding: 6px 12px;
-  border-radius: 9px;
-  border: 1px solid var(--glass-border-glow);
-  background: var(--surface-subtle);
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition-smooth);
-}
-
-input[type="file"].form-control::file-selector-button:hover {
-  background: var(--glass-bg-hover);
-  border-color: var(--accent-cyan);
-}
-
-.form-textarea {
+.form-control, .form-select, .form-textarea {
   width: 100%;
-  background: var(--input-bg);
+  min-width: 0;
+  background-color: var(--input-bg);
   border: 1px solid var(--input-border);
   color: var(--text-primary);
-  border-radius: 13px;
-  padding: 12px 14px;
+  border-radius: 12px;
   font-family: inherit;
-  font-size: 0.93rem;
-  transition: var(--transition-smooth);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  box-shadow: var(--input-shadow);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
   outline: none;
+}
+
+.form-control, .form-select {
+  height: 46px;
+  min-height: 46px;
+  padding: 0 14px;
+}
+
+.form-control.form-control-sm,
+.form-select.form-control-sm {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.84rem;
+  border-radius: 10px;
+}
+
+.form-select {
+  cursor: pointer;
 }
 
 .form-select option {
@@ -1171,30 +1182,65 @@ input[type="file"].form-control::file-selector-button:hover {
   color: var(--text-primary);
 }
 
-.form-control:focus, .form-select:focus, .form-textarea:focus {
+.form-control::placeholder,
+.form-textarea::placeholder {
+  color: var(--input-placeholder);
+  opacity: 1;
+}
+
+.form-control:hover:not(:disabled),
+.form-select:hover:not(:disabled),
+.form-textarea:hover:not(:disabled) {
+  background-color: var(--input-bg-hover);
+  border-color: var(--input-border-hover);
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-textarea:focus,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-textarea:focus-visible {
+  background-color: var(--input-bg-hover);
   border-color: var(--accent-cyan);
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18), 0 0 18px rgba(34, 211, 238, 0.14);
+  box-shadow: 0 0 0 3px var(--input-focus-ring), 0 4px 16px rgba(14, 165, 233, 0.12);
+  outline: none;
 }
 
 .form-control:disabled,
 .form-select:disabled,
 .form-textarea:disabled {
-  opacity: 0.72;
-  cursor: not-allowed;
-  background: var(--surface-subtle);
-  border-style: dashed;
+  opacity: 0.78;
+  cursor: not-allowed !important;
+  background-color: var(--input-bg-disabled);
+  border: 1px solid var(--input-border-disabled);
   color: var(--text-muted);
+  box-shadow: none;
+}
+
+.form-control:-webkit-autofill,
+.form-control:-webkit-autofill:hover,
+.form-control:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-primary);
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg-solid) inset;
+  box-shadow: 0 0 0 1000px var(--input-bg-solid) inset;
+  border-color: var(--input-border);
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 input[type="file"].form-control {
-  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  padding: 5px 10px 5px 6px;
   font-size: 0.84rem;
+  line-height: 1.25;
 }
 
 input[type="file"].form-control::file-selector-button {
+  height: 34px;
   margin-right: 10px;
-  padding: 6px 12px;
-  border-radius: 9px;
+  padding: 0 12px;
+  border-radius: 8px;
   border: 1px solid var(--glass-border-glow);
   background: var(--surface-subtle);
   color: var(--text-primary);
@@ -1211,16 +1257,20 @@ input[type="file"].form-control::file-selector-button:hover {
 }
 
 .form-textarea {
+  height: auto;
   min-height: 112px;
+  padding: 12px 14px;
+  line-height: 1.55;
   resize: vertical;
 }
 
 .upload-dropzone {
-  border: 2px dashed var(--glass-border-glow);
+  border: 1.5px solid var(--glass-border-glow);
   border-radius: var(--radius-lg);
   padding: 28px 20px;
   text-align: center;
   background: var(--surface-subtle);
+  box-shadow: var(--input-shadow);
   cursor: pointer;
   transition: var(--transition-smooth);
   display: block;
@@ -1399,11 +1449,33 @@ body:has(.modal-backdrop.open) .chatbot-fab {
 }
 
 .chat-input-bar {
-  padding: 12px;
+  padding: 12px 16px;
   border-top: 1px solid var(--glass-border);
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
+}
+
+.chat-input-bar .form-control {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chatbot-drawer .chat-input-bar {
+  padding: 12px;
+  gap: 8px;
+}
+
+.chatbot-drawer .chat-input-bar .form-control {
+  height: 38px;
+  min-height: 38px;
+  font-size: 0.88rem;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+
+.chatbot-drawer .chat-input-bar .btn-sm {
+  min-height: 38px;
 }
 
 /* ==========================================================================

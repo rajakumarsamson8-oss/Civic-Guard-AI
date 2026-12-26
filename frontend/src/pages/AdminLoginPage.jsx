@@ -53,6 +53,7 @@ export default function AdminLoginPage() {
                 className="form-control"
                 type="email"
                 required
+                autoComplete="email"
                 placeholder="admin@smartcity.gov"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -66,22 +67,22 @@ export default function AdminLoginPage() {
                 type="password"
                 required
                 autoComplete="current-password"
-                placeholder=""
+                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
-            <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 6 }} disabled={submitting}>
-              <Lock size={16} />
+            <button type="submit" className="btn btn-primary auth-submit-btn" disabled={submitting}>
+              <Lock size={18} />
               <span>{submitting ? t("auth_adm_busy") : t("auth_adm_submit")}</span>
             </button>
           </form>
 
-          <div className="alert-banner" style={{ marginTop: 18, fontSize: "0.8rem" }}>
+          <div className="alert-banner auth-security-note">
             {t("auth_adm_note")}
           </div>
 
-          <div style={{ marginTop: 14, textAlign: "center", fontSize: "0.85rem" }}>
+          <div className="auth-secondary-row" style={{ marginTop: 16 }}>
             <Link to="/login" style={{ color: "var(--accent-cyan)", fontWeight: 600 }}>
               ← {t("auth_adm_citizen_link")}
             </Link>

@@ -52,6 +52,7 @@ export default function CitizenLoginPage() {
                 className="form-control"
                 type="email"
                 required
+                autoComplete="email"
                 placeholder="citizen@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -65,26 +66,26 @@ export default function CitizenLoginPage() {
                 type="password"
                 required
                 autoComplete="current-password"
-                placeholder=""
+                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
-            <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 6 }} disabled={submitting}>
-              <LogIn size={16} />
+            <button type="submit" className="btn btn-primary auth-submit-btn" disabled={submitting}>
+              <LogIn size={18} />
               <span>{submitting ? t("auth_cit_busy") : t("auth_cit_submit")}</span>
             </button>
           </form>
 
-          <div style={{ marginTop: 18, textAlign: "center", fontSize: "0.88rem", color: "var(--text-secondary)" }}>
+          <div className="auth-secondary-row">
             {t("auth_cit_new")}{" "}
             <Link to="/register" style={{ color: "var(--accent-cyan)", fontWeight: 600 }}>
               {t("auth_cit_create")}
             </Link>
           </div>
-          <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--glass-border)", textAlign: "center", fontSize: "0.84rem" }}>
+          <div className="auth-secondary-divider">
             <Link to="/admin/login" style={{ color: "var(--accent-primary)", display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
-              <ShieldCheck size={15} />
+              <ShieldCheck size={16} />
               <span>{t("auth_cit_admin_link")}</span>
             </Link>
           </div>

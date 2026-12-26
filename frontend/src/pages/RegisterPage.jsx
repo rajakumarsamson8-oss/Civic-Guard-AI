@@ -61,6 +61,7 @@ export default function RegisterPage() {
                 type="text"
                 required
                 minLength={2}
+                autoComplete="name"
                 placeholder="e.g. Rithika R"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -73,6 +74,7 @@ export default function RegisterPage() {
                 className="form-control"
                 type="email"
                 required
+                autoComplete="email"
                 placeholder="name@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -84,6 +86,7 @@ export default function RegisterPage() {
                 id="regPhone"
                 className="form-control"
                 type="tel"
+                autoComplete="tel"
                 placeholder="+91 98765 43210"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -97,18 +100,19 @@ export default function RegisterPage() {
                 type="password"
                 required
                 minLength={8}
+                autoComplete="new-password"
                 placeholder={t("auth_reg_pw_ph")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
-            <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 6 }} disabled={submitting}>
-              <UserPlus size={16} />
+            <button type="submit" className="btn btn-primary auth-submit-btn" disabled={submitting}>
+              <UserPlus size={18} />
               <span>{submitting ? t("auth_reg_busy") : t("auth_reg_submit")}</span>
             </button>
           </form>
 
-          <div style={{ marginTop: 18, textAlign: "center", fontSize: "0.88rem", color: "var(--text-secondary)" }}>
+          <div className="auth-secondary-row">
             {t("auth_reg_existing")}{" "}
             <Link to="/login" style={{ color: "var(--accent-cyan)", fontWeight: 600 }}>
               {t("auth_reg_signin_link")}

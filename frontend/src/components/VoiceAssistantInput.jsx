@@ -174,9 +174,9 @@ export default function VoiceAssistantInput({ onAppendText, compact = false }) {
 
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <select
-            className="form-select"
+            className="form-select form-control-sm"
             aria-label="Voice recognition language"
-            style={{ width: "auto", padding: "5px 10px", fontSize: "0.78rem" }}
+            style={{ width: "auto", minWidth: 142 }}
             value={speechLang}
             onChange={(e) => setSpeechLang(e.target.value)}
             disabled={status === "listening"}

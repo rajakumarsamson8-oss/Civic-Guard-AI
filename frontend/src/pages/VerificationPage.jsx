@@ -124,8 +124,9 @@ export default function VerificationPage() {
               {c.can_verify ? (
                 <>
                   <div className="form-group">
-                    <label className="form-label">{t("ver_feedback_label")}</label>
+                    <label className="form-label" htmlFor={`verNote-${c.id}`}>{t("ver_feedback_label")}</label>
                     <input
+                      id={`verNote-${c.id}`}
                       className="form-control"
                       type="text"
                       placeholder={t("ver_feedback_placeholder")}

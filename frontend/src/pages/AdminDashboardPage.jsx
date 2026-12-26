@@ -453,7 +453,7 @@ export default function AdminDashboardPage() {
                     </h2>
                   </div>
                   <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                    <select className="form-select" style={{ width: 140 }} value={briefLang} onChange={(e) => setBriefLang(e.target.value)}>
+                    <select className="form-select form-control-sm" aria-label="Brief language" style={{ width: "auto", minWidth: 148 }} value={briefLang} onChange={(e) => setBriefLang(e.target.value)}>
                       <option value="en">English</option>
                       <option value="ta">தமிழ் (Tamil)</option>
                     </select>
@@ -718,28 +718,28 @@ export default function AdminDashboardPage() {
             </p>
             <form onSubmit={handleCreateUser}>
               <div className="form-group">
-                <label className="form-label">{t("prof_full_name")}</label>
-                <input className="form-control" required minLength={2} value={newUserForm.full_name} onChange={(e) => setNewUserForm({ ...newUserForm, full_name: e.target.value })} />
+                <label className="form-label" htmlFor="admUserName">{t("prof_full_name")}</label>
+                <input id="admUserName" className="form-control" required minLength={2} placeholder="e.g. Municipal Officer" value={newUserForm.full_name} onChange={(e) => setNewUserForm({ ...newUserForm, full_name: e.target.value })} />
               </div>
               <div className="form-group">
-                <label className="form-label">{t("prof_email")}</label>
-                <input className="form-control" type="email" required value={newUserForm.email} onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })} />
+                <label className="form-label" htmlFor="admUserEmail">{t("prof_email")}</label>
+                <input id="admUserEmail" className="form-control" type="email" required placeholder="officer@smartcity.gov" value={newUserForm.email} onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })} />
               </div>
               <div className="form-group">
-                <label className="form-label">{t("prof_phone")}</label>
-                <input className="form-control" value={newUserForm.phone} onChange={(e) => setNewUserForm({ ...newUserForm, phone: e.target.value })} />
+                <label className="form-label" htmlFor="admUserPhone">{t("prof_phone")}</label>
+                <input id="admUserPhone" className="form-control" type="tel" placeholder="+91 98765 43210" value={newUserForm.phone} onChange={(e) => setNewUserForm({ ...newUserForm, phone: e.target.value })} />
               </div>
-              <div className="grid-2" style={{ gap: 10 }}>
+              <div className="grid-2" style={{ gap: 12 }}>
                 <div className="form-group">
-                  <label className="form-label">{t("adm_users_role")}</label>
-                  <select className="form-select" value={newUserForm.role} onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}>
+                  <label className="form-label" htmlFor="admUserRole">{t("adm_users_role")}</label>
+                  <select id="admUserRole" className="form-select" value={newUserForm.role} onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}>
                     <option value="admin">Administrator</option>
                     <option value="citizen">Citizen</option>
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t("adm_users_password")}</label>
-                  <input className="form-control" type="password" required minLength={8} value={newUserForm.password} onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })} />
+                  <label className="form-label" htmlFor="admUserPassword">{t("adm_users_password")}</label>
+                  <input id="admUserPassword" className="form-control" type="password" required minLength={8} placeholder="••••••••" value={newUserForm.password} onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })} />
                 </div>
               </div>
               <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={creatingUser}>
@@ -887,8 +887,8 @@ export default function AdminDashboardPage() {
                 {selected.after_image_url && selected.status !== "Resolved" && (
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                     <input
-                      className="form-control"
-                      style={{ flex: 1, minWidth: 200 }}
+                      className="form-control form-control-sm"
+                      style={{ flex: "1 1 220px" }}
                       type="text"
                       aria-label={t("adm_repair_note_ph")}
                       placeholder={t("adm_repair_note_ph")}
@@ -912,15 +912,15 @@ export default function AdminDashboardPage() {
             <form onSubmit={handleSaveComplaint}>
               <div className="grid-2" style={{ gap: 12 }}>
                 <div className="form-group">
-                  <label className="form-label">{t("adm_assign_dept")}</label>
-                  <select className="form-select" aria-label={t("adm_assign_dept")} value={formDept} onChange={(e) => setFormDept(e.target.value)}>
+                  <label className="form-label" htmlFor="admModalDept">{t("adm_assign_dept")}</label>
+                  <select id="admModalDept" className="form-select" aria-label={t("adm_assign_dept")} value={formDept} onChange={(e) => setFormDept(e.target.value)}>
                     <option value="">{t("adm_unassigned")}</option>
                     {departments.map((d) => <option key={d.id} value={String(d.id)}>{d.name}</option>)}
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t("adm_complaint_status")}</label>
-                  <select className="form-select" aria-label={t("adm_complaint_status")} value={formStatus} onChange={(e) => setFormStatus(e.target.value)}>
+                  <label className="form-label" htmlFor="admModalStatus">{t("adm_complaint_status")}</label>
+                  <select id="admModalStatus" className="form-select" aria-label={t("adm_complaint_status")} value={formStatus} onChange={(e) => setFormStatus(e.target.value)}>
                     <option value="Submitted">{t("status_submitted")}</option>
                     <option value="Pending">{t("stat_my_pending")}</option>
                     <option value="Under Review">{t("status_under_review")}</option>
@@ -935,11 +935,12 @@ export default function AdminDashboardPage() {
 
               {formStatus === "Rejected" && (
                 <div className="form-group">
-                  <label className="form-label" style={{ color: "var(--sev-critical)" }}>
+                  <label className="form-label" htmlFor="admModalReject" style={{ color: "var(--sev-critical)" }}>
                     <AlertOctagon size={14} style={{ marginRight: 4 }} />
                     {t("adm_rejection_reason")}
                   </label>
                   <input
+                    id="admModalReject"
                     className="form-control"
                     type="text"
                     required
@@ -952,8 +953,8 @@ export default function AdminDashboardPage() {
 
               <div className="grid-2" style={{ gap: 12 }}>
                 <div className="form-group">
-                  <label className="form-label">{t("adm_sev_override")}</label>
-                  <select className="form-select" aria-label={t("adm_sev_override")} value={formSevOverride} onChange={(e) => setFormSevOverride(e.target.value)}>
+                  <label className="form-label" htmlFor="admModalSev">{t("adm_sev_override")}</label>
+                  <select id="admModalSev" className="form-select" aria-label={t("adm_sev_override")} value={formSevOverride} onChange={(e) => setFormSevOverride(e.target.value)}>
                     <option value="">{t("adm_keep_ai_sev")}</option>
                     <option value="LOW">{t("sev_low")}</option>
                     <option value="MEDIUM">{t("sev_medium")}</option>
@@ -962,22 +963,23 @@ export default function AdminDashboardPage() {
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t("adm_override_reason")}</label>
-                  <input className="form-control" type="text" placeholder={t("adm_override_ph")} value={formOverrideReason} onChange={(e) => setFormOverrideReason(e.target.value)} />
+                  <label className="form-label" htmlFor="admModalOverrideReason">{t("adm_override_reason")}</label>
+                  <input id="admModalOverrideReason" className="form-control" type="text" placeholder={t("adm_override_ph")} value={formOverrideReason} onChange={(e) => setFormOverrideReason(e.target.value)} />
                 </div>
               </div>
 
               <div className="grid-2" style={{ gap: 12, alignItems: "end" }}>
                 <div className="form-group">
-                  <label className="form-label">{t("adm_dup_review")}</label>
-                  <select className="form-select" aria-label={t("adm_dup_review")} value={formDup} onChange={(e) => setFormDup(e.target.value)}>
+                  <label className="form-label" htmlFor="admModalDup">{t("adm_dup_review")}</label>
+                  <select id="admModalDup" className="form-select" aria-label={t("adm_dup_review")} value={formDup} onChange={(e) => setFormDup(e.target.value)}>
                     <option value="false">{t("adm_dup_valid")}</option>
                     <option value="true">{t("adm_dup_spam")}</option>
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t("adm_upload_after")}</label>
+                  <label className="form-label" htmlFor="admModalAfterPhoto">{t("adm_upload_after")}</label>
                   <input
+                    id="admModalAfterPhoto"
                     className="form-control"
                     type="file"
                     aria-label={t("adm_upload_after")}
@@ -988,8 +990,8 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">{t("adm_action_notes")}</label>
-                <textarea className="form-textarea" style={{ minHeight: 72 }} value={formNotes} onChange={(e) => setFormNotes(e.target.value)} />
+                <label className="form-label" htmlFor="admModalNotes">{t("adm_action_notes")}</label>
+                <textarea id="admModalNotes" className="form-textarea" style={{ minHeight: 72 }} value={formNotes} onChange={(e) => setFormNotes(e.target.value)} />
               </div>
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>

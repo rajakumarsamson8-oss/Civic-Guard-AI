@@ -70,28 +70,28 @@ export default function ProfilePage() {
             <h2 style={{ fontSize: "1.1rem", marginBottom: 14 }}>{t("prof_account_details")}</h2>
             <form onSubmit={handleSubmit}>
               <div className="form-group">
-                <label className="form-label">{t("prof_full_name")}</label>
-                <input className="form-control" type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                <label className="form-label" htmlFor="profFullName">{t("prof_full_name")}</label>
+                <input id="profFullName" className="form-control" type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
               </div>
               <div className="form-group">
-                <label className="form-label">{t("prof_email")}</label>
-                <input className="form-control" type="email" value={user?.email || ""} disabled />
+                <label className="form-label" htmlFor="profEmail">{t("prof_email")}</label>
+                <input id="profEmail" className="form-control" type="email" value={user?.email || ""} disabled />
               </div>
               <div className="form-group">
-                <label className="form-label">{t("prof_phone")}</label>
-                <input className="form-control" type="text" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <label className="form-label" htmlFor="profPhone">{t("prof_phone")}</label>
+                <input id="profPhone" className="form-control" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </div>
               <div className="grid-2" style={{ gap: 12 }}>
                 <div className="form-group">
-                  <label className="form-label">{t("prof_pref_lang")}</label>
-                  <select className="form-select" value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)}>
+                  <label className="form-label" htmlFor="profLang">{t("prof_pref_lang")}</label>
+                  <select id="profLang" className="form-select" value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)}>
                     <option value="en">English</option>
                     <option value="ta">தமிழ் (Tamil)</option>
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t("prof_pref_theme")}</label>
-                  <select className="form-select" value={preferredTheme} onChange={(e) => setPreferredTheme(e.target.value)}>
+                  <label className="form-label" htmlFor="profTheme">{t("prof_pref_theme")}</label>
+                  <select id="profTheme" className="form-select" value={preferredTheme} onChange={(e) => setPreferredTheme(e.target.value)}>
                     <option value="dark">{t("prof_theme_dark")}</option>
                     <option value="light">{t("prof_theme_light")}</option>
                   </select>
