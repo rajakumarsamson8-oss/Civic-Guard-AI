@@ -7,9 +7,11 @@ function getSpeechRecognitionCtor() {
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 
-export default function VoiceAssistantInput({ onAppendText, compact = false }) {
+export default function VoiceAssistantInput({ onAppendText, onLanguageChange, compact = false }) {
   const { lang, t } = useLanguage();
   const recognitionRef = useRef(null);
+  const baseTranscriptRef = useRef("");
+  const manualStopRef = useRef(false);
 
   const [speechLang, setSpeechLang] = useState(() => (lang === "ta" ? "ta-IN" : "en-IN"));
   const [status, setStatus] = useState("idle"); // idle | listening | processing | error
@@ -45,8 +47,19 @@ export default function VoiceAssistantInput({ onAppendText, compact = false }) {
       return;
     }
 
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch {
+        // ignore stale instance
+      }
+      recognitionRef.current = null;
+    }
+
     setErrorMsg("");
     setInterimText("");
+    baseTranscriptRef.current = transcript.trim();
+    manualStopRef.current = false;
 
     try {
       const rec = new Ctor();
@@ -60,32 +73,41 @@ export default function VoiceAssistantInput({ onAppendText, compact = false }) {
       };
 
       rec.onresult = (event) => {
-        setStatus("processing");
-        let finalChunk = "";
-        let interimChunk = "";
-        for (let i = event.resultIndex; i < event.results.length; i += 1) {
-          const piece = event.results[i][0]?.transcript || "";
+        let sessionFinal = "";
+        let sessionInterim = "";
+        for (let i = 0; i < event.results.length; i += 1) {
+          const piece = (event.results[i]?.[0]?.transcript || "").trim();
+          if (!piece) continue;
           if (event.results[i].isFinal) {
-            finalChunk += `${piece} `;
+            sessionFinal += `${piece} `;
           } else {
-            interimChunk += piece;
+            sessionInterim += `${piece} `;
           }
         }
-        if (finalChunk.trim()) {
-          setTranscript((prev) => (prev ? `${prev.trim()} ${finalChunk.trim()}` : finalChunk.trim()));
-        }
-        setInterimText(interimChunk.trim());
+        const mergedFinal = [baseTranscriptRef.current, sessionFinal.trim()]
+          .filter(Boolean)
+          .join(" ")
+          .trim();
+        setTranscript(mergedFinal);
+        setInterimText(sessionInterim.trim());
         setStatus("listening");
       };
 
       rec.onerror = (event) => {
         const code = event?.error || "";
+        if (manualStopRef.current && (code === "aborted" || code === "no-speech")) {
+          setStatus("idle");
+          setInterimText("");
+          return;
+        }
         if (code === "not-allowed" || code === "service-not-allowed") {
           setErrorMsg(t("voice_perm_denied"));
         } else if (code === "no-speech") {
           setErrorMsg(t("voice_no_speech"));
         } else if (code === "audio-capture") {
           setErrorMsg(t("voice_no_mic"));
+        } else if (code === "network") {
+          setErrorMsg(t("voice_network_err"));
         } else {
           setErrorMsg(t("voice_error_generic"));
         }
@@ -108,6 +130,7 @@ export default function VoiceAssistantInput({ onAppendText, compact = false }) {
   };
 
   const handleStop = () => {
+    manualStopRef.current = true;
     if (recognitionRef.current) {
       setStatus("processing");
       try {
@@ -124,11 +147,13 @@ export default function VoiceAssistantInput({ onAppendText, compact = false }) {
     const clean = [transcript.trim(), interimText.trim()].filter(Boolean).join(" ").trim();
     if (!clean) return;
     onAppendText(clean);
+    baseTranscriptRef.current = "";
     setTranscript("");
     setInterimText("");
   };
 
   const handleClear = () => {
+    baseTranscriptRef.current = "";
     setTranscript("");
     setInterimText("");
     setErrorMsg("");
@@ -178,7 +203,11 @@ export default function VoiceAssistantInput({ onAppendText, compact = false }) {
             aria-label="Voice recognition language"
             style={{ width: "auto", minWidth: 142 }}
             value={speechLang}
-            onChange={(e) => setSpeechLang(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setSpeechLang(next);
+              onLanguageChange?.(next);
+            }}
             disabled={status === "listening"}
           >
             <option value="en-IN">English (en-IN)</option>

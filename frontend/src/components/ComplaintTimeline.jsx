@@ -11,10 +11,54 @@ const MILESTONES = [
   { raw: "Resolved", key: "status_resolved" },
 ];
 
+const STAGE_ORDER = {
+  Pending: 0,
+  Submitted: 0,
+  "Under Review": 1,
+  Assigned: 2,
+  "In Progress": 3,
+  Reopened: 3,
+  "Pending Verification": 4,
+  Resolved: 5,
+};
+
+function formatStatusLabel(rawStatus, t) {
+  switch (rawStatus) {
+    case "Submitted":
+      return t("status_submitted");
+    case "Pending":
+      return t("stat_my_pending");
+    case "Under Review":
+      return t("status_under_review");
+    case "Assigned":
+      return t("status_assigned");
+    case "In Progress":
+      return t("status_in_progress");
+    case "Pending Verification":
+      return t("status_pending_verification");
+    case "Resolved":
+      return t("status_resolved");
+    case "Rejected":
+      return t("status_rejected");
+    case "Reopened":
+      return t("status_reopened");
+    default:
+      return rawStatus || "";
+  }
+}
+
+function formatActorLabel(role, t) {
+  if (!role) return "";
+  return role === "admin" ? t("tl_actor_admin") : t("tl_actor_citizen");
+}
+
 export default function ComplaintTimeline({ complaint }) {
   const { t } = useLanguage();
   const history = complaint?.timeline || [];
   const current = complaint?.status || "Submitted";
+  const currentIdx = Object.prototype.hasOwnProperty.call(STAGE_ORDER, current)
+    ? STAGE_ORDER[current]
+    : -1;
 
   return (
     <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--glass-border)" }}>
@@ -24,11 +68,12 @@ export default function ComplaintTimeline({ complaint }) {
 
       {/* Milestone Progress Strip */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
-        {MILESTONES.map((step) => {
+        {MILESTONES.map((step, idx) => {
           const reached =
             step.raw === current ||
-            history.some((h) => h.new_status === step.raw) ||
-            (current === "Resolved" && step.raw !== "Rejected");
+            (current === "Pending" && idx === 0) ||
+            (currentIdx >= idx && current !== "Rejected") ||
+            history.some((h) => h.new_status === step.raw);
           return (
             <div
               key={step.raw}
@@ -52,8 +97,12 @@ export default function ComplaintTimeline({ complaint }) {
         })}
       </div>
 
-      {/* Detailed Audit Events */}
-      {history.length > 0 && (
+      {/* Detailed Audit Events from Actual Backend History */}
+      {history.length === 0 ? (
+        <div className="alert-banner" style={{ fontSize: "0.8rem" }}>
+          {t("tl_no_events")}
+        </div>
+      ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {history.map((event) => (
             <div
@@ -66,16 +115,25 @@ export default function ComplaintTimeline({ complaint }) {
                 fontSize: "0.8rem",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                <strong>
-                  {event.old_status ? `${event.old_status} → ${event.new_status}` : event.new_status}
-                </strong>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <strong>
+                    {event.old_status
+                      ? `${formatStatusLabel(event.old_status, t)} → ${formatStatusLabel(event.new_status, t)}`
+                      : formatStatusLabel(event.new_status, t)}
+                  </strong>
+                  {event.actor_role && (
+                    <span className="badge badge-low" style={{ fontSize: "0.68rem", padding: "2px 7px" }}>
+                      {formatActorLabel(event.actor_role, t)}
+                    </span>
+                  )}
+                </div>
                 <span style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>
                   {event.created_at ? new Date(event.created_at).toLocaleString() : ""}
                 </span>
               </div>
               {event.notes && (
-                <div style={{ color: "var(--text-secondary)", marginTop: 3 }}>{event.notes}</div>
+                <div style={{ color: "var(--text-secondary)", marginTop: 4 }}>{event.notes}</div>
               )}
             </div>
           ))}

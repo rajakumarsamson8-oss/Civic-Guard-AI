@@ -15,9 +15,11 @@ import {
   PlusCircle,
   Shield,
   ShieldAlert,
+  Square,
   Sun,
   Trophy,
   User as UserIcon,
+  Volume2,
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -25,6 +27,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../services/api";
 import { notificationService } from "../services/complaintService";
+import { isSpeechPlaybackSupported, speakText, stopSpeechPlayback } from "../utils/speechPlayback";
 import AmbientEffects from "./AmbientEffects";
 
 export default function Layout({ title, children }) {
@@ -46,13 +49,35 @@ export default function Layout({ title, children }) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
+  const [drawerSpeakingIdx, setDrawerSpeakingIdx] = useState(null);
+  const ttsSupported = isSpeechPlaybackSupported();
   const [chatMessages, setChatMessages] = useState([
     {
       sender: "bot",
-      content:
-        "Vanakkam! Ask me in English or தமிழ் about reporting civic issues, complaint categories, tracking status (e.g. CG-2026-0001), or civic points.",
+      content: t("chat_drawer_welcome"),
     },
   ]);
+
+  useEffect(() => {
+    return () => {
+      stopSpeechPlayback();
+    };
+  }, []);
+
+  const handleDrawerSpeak = (idx, text, msgLang) => {
+    if (drawerSpeakingIdx === idx) {
+      stopSpeechPlayback();
+      setDrawerSpeakingIdx(null);
+      return;
+    }
+    speakText({
+      text,
+      lang: msgLang || lang,
+      onStart: () => setDrawerSpeakingIdx(idx),
+      onEnd: () => setDrawerSpeakingIdx((curr) => (curr === idx ? null : curr)),
+      onError: () => setDrawerSpeakingIdx((curr) => (curr === idx ? null : curr)),
+    });
+  };
 
   useEffect(() => {
     document.body.classList.toggle("sidebar-collapsed", collapsed);
@@ -410,6 +435,24 @@ export default function Layout({ title, children }) {
             <div style={{ fontSize: "0.74rem", color: "var(--accent-cyan)" }}>{t("chat_drawer_sub")}</div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <div className="lang-switch" role="group" aria-label={t("chat_lang_label")}>
+              <button
+                type="button"
+                className={`lang-btn ${lang === "en" ? "active" : ""}`}
+                style={{ padding: "3px 7px", fontSize: "0.7rem" }}
+                onClick={() => handleSwitchLang("en")}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={`lang-btn ${lang === "ta" ? "active" : ""}`}
+                style={{ padding: "3px 7px", fontSize: "0.7rem" }}
+                onClick={() => handleSwitchLang("ta")}
+              >
+                தமிழ்
+              </button>
+            </div>
             <Link to="/chatbot" className="btn btn-glass btn-sm" onClick={() => setChatOpen(false)}>
               {t("chat_expand")}
             </Link>
@@ -424,16 +467,33 @@ export default function Layout({ title, children }) {
           </div>
         </div>
         <div className="chat-messages">
-          {chatMessages.map((m, idx) => (
-            <div key={idx} className={`chat-bubble ${m.sender}`}>
-              {m.sender === "bot" && typeof m.ai_powered === "boolean" && (
-                <div style={{ fontSize: "0.66rem", marginBottom: 3, fontWeight: 700, color: m.ai_powered ? "var(--accent-cyan)" : "var(--status-warning)" }}>
-                  {m.ai_powered ? t("chat_ai_badge") : t("chat_fallback_badge")}
-                </div>
-              )}
-              <div style={{ whiteSpace: "pre-wrap" }}>{m.content}</div>
-            </div>
-          ))}
+          {chatMessages.map((m, idx) => {
+            const isSpeaking = drawerSpeakingIdx === idx;
+            return (
+              <div key={idx} className={`chat-bubble ${m.sender}`}>
+                {m.sender === "bot" && (
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                    <span style={{ fontSize: "0.66rem", fontWeight: 700, color: m.ai_powered === false ? "var(--status-warning)" : "var(--accent-cyan)" }}>
+                      {m.ai_powered === false ? t("chat_fallback_badge") : t("chat_ai_badge")}
+                    </span>
+                    {ttsSupported && (
+                      <button
+                        type="button"
+                        className="btn btn-glass btn-sm"
+                        style={{ minHeight: 22, padding: "1px 7px", fontSize: "0.68rem", borderRadius: 999 }}
+                        onClick={() => handleDrawerSpeak(idx, m.content, lang)}
+                        aria-label={isSpeaking ? t("chat_stop_audio") : t("chat_listen")}
+                      >
+                        {isSpeaking ? <Square size={10} /> : <Volume2 size={11} />}
+                        <span>{isSpeaking ? t("chat_stop_audio") : t("chat_listen")}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div style={{ whiteSpace: "pre-wrap" }}>{m.content}</div>
+              </div>
+            );
+          })}
           {chatBusy && <div className="chat-bubble bot">{t("chat_sending")}</div>}
         </div>
         <form className="chat-input-bar" onSubmit={handleFloatingChatSubmit}>

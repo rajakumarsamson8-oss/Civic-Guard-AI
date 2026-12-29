@@ -133,9 +133,9 @@ export default function ReportComplaintPage() {
         if (imgRes.suggested_category) setCategory(imgRes.suggested_category);
         if (imgRes.detected_issue && !title.trim()) setTitle(imgRes.detected_issue);
         if (imgRes.description && !description.trim()) setDescription(imgRes.description);
-        showToast("Qwen2.5-VL AI analysis complete.", "success");
+        showToast(t("rep_toast_ai_ok"), "success");
       } else {
-        showToast(imgRes.message || "AI vision unavailable — you can still submit your complaint normally.", "warning");
+        showToast(t("rep_toast_ai_offline"), "warning");
       }
     } catch (err) {
       showToast(err.message, "error");
@@ -298,7 +298,7 @@ export default function ReportComplaintPage() {
             <div className="glass-card" style={{ padding: 14, marginBottom: 16, borderColor: "var(--glass-border-glow)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <strong style={{ color: "var(--accent-cyan)", fontSize: "0.9rem" }}>
-                  {t("rep_ai_output")} ({imgAnalysis?.model || "Ollama"})
+                  {t("rep_ai_output")}
                 </strong>
                 {typeof imgAnalysis?.confidence === "number" && (
                   <span className="badge badge-progress">{t("rep_confidence")}: {Math.round(imgAnalysis.confidence * 100)}%</span>
@@ -309,7 +309,11 @@ export default function ReportComplaintPage() {
                   <div><strong>{t("rep_detected")}:</strong> {imgAnalysis.detected_issue}</div>
                   {imgAnalysis.suggested_category && (
                     <div style={{ marginTop: 3 }}>
-                      <strong>{t("aid_sugg_cat")}:</strong> {imgAnalysis.suggested_category}
+                      <strong>{t("aid_sugg_cat")}:</strong>{" "}
+                      {(() => {
+                        const opt = CATEGORY_OPTIONS.find((o) => o.value === imgAnalysis.suggested_category);
+                        return opt ? (lang === "ta" ? opt.labelTa : opt.labelEn) : imgAnalysis.suggested_category;
+                      })()}
                     </div>
                   )}
                   <div style={{ color: "var(--text-secondary)", marginTop: 4 }}>{imgAnalysis.description}</div>

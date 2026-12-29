@@ -469,7 +469,7 @@ export default function AdminDashboardPage() {
                 {briefResult ? (
                   <div className="glass-card" style={{ padding: 14, borderRadius: 12, background: "var(--input-bg)" }}>
                     <div style={{ fontSize: "0.76rem", color: "var(--accent-cyan)", marginBottom: 6 }}>
-                      Source: {briefResult.ai_powered ? `Ollama (${briefResult.model})` : "Deterministic Offline Fallback"} · Language: {briefResult.language?.toUpperCase()} · Advisory Only
+                      Source: {briefResult.ai_powered ? `Civic AI (${briefResult.model})` : "Deterministic Offline Fallback"} · Language: {briefResult.language?.toUpperCase()} · Advisory Only
                     </div>
                     <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "0.88rem", lineHeight: 1.55, margin: 0 }}>
                       {briefResult.summary}

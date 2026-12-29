@@ -135,6 +135,17 @@ class Phase8Stage3TestCase(unittest.TestCase):
             self.assertEqual(ta_stat.status_code, 200)
             self.assertIn("மொத்த புகார்கள்: 1", ta_stat.get_json()["reply"])
 
+            # Tamil script input must stay Tamil even if UI toggle passed language='en'
+            ta_auto = self.client.post(
+                "/api/chatbot/message",
+                headers={"Authorization": f"Bearer {self.tok_a}"},
+                json={"message": "சாலை குழி புகார் தீவிரம் என்ன?", "language": "en"},
+            )
+            self.assertEqual(ta_auto.status_code, 200)
+            self.assertEqual(ta_auto.get_json()["language"], "ta")
+            self.assertIn("CRITICAL", ta_auto.get_json()["reply"])
+            self.assertIn("தீவிர", ta_auto.get_json()["reply"])
+
         # Multi-turn context passed to Ollama on Citizen A's subsequent turn
         with patch("routes.chatbot.ollama_chat", return_value=(True, "Follow-up answered.", None)) as mock_chat:
             turn2 = self.client.post(

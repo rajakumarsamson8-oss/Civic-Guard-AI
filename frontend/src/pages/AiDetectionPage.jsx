@@ -92,19 +92,11 @@ export default function AiDetectionPage() {
 
       {status && (
         <div
-          className={`alert-banner ai-status-banner ${status.model_available ? "" : "warning"}`}
+          className={`alert-banner ai-status-banner ${status.model_available || status.reachable ? "" : "warning"}`}
         >
           <span style={{ minWidth: 0, flex: "1 1 auto" }}>
-            <strong>{t("aid_provider")} ({status.provider_mode} → {status.resolved_provider}):</strong>{" "}
-            {status.reachable ? t("aid_connected") : t("aid_offline")} · {t("aid_model")}: <code>{status.model}</code>{" "}
-            ({status.model_available ? t("aid_ready") : status.message || t("aid_not_installed")})
-            {status.chat_model && (
-              <>
-                {" · "}
-                <code>{status.chat_model}</code>{" "}
-                ({status.chat_model_available ? t("aid_ready") : t("aid_not_installed")})
-              </>
-            )}
+            <strong>{status.model_available || status.reachable ? t("aid_service_ready") : t("aid_offline")}:</strong>{" "}
+            {status.model_available || status.reachable ? t("aid_service_ok_note") : t("aid_service_offline")}
           </span>
           <button type="button" className="btn btn-glass btn-sm" style={{ flexShrink: 0 }} onClick={loadStatus}>
             <RefreshCw size={14} />
@@ -167,11 +159,37 @@ export default function AiDetectionPage() {
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div className="glass-card" style={{ padding: 12, borderRadius: 12, background: "var(--input-bg)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+                  <strong style={{ color: "var(--accent-cyan)", fontSize: "0.88rem" }}>{t("aid_detected_summary")}</strong>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                    {sev && <SeverityBadge severity={sev.severity} />}
+                    {typeof img.confidence === "number" && (
+                      <span className="badge badge-progress">{t("rep_confidence")}: {Math.round(img.confidence * 100)}%</span>
+                    )}
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: "0.85rem" }}>
+                  <div><strong>{t("rep_detected")}:</strong> {img.detected_issue}</div>
+                  <div>
+                    <strong>{t("aid_sugg_cat")}:</strong>{" "}
+                    {(() => {
+                      const opt = CATEGORY_OPTIONS.find((o) => o.value === img.suggested_category);
+                      return opt ? (lang === "ta" ? opt.labelTa : opt.labelEn) : img.suggested_category;
+                    })()}
+                  </div>
+                  {img.description && (
+                    <div><strong>{t("aid_explanation_label")}:</strong> {img.description}</div>
+                  )}
+                  <div><strong>{t("rep_rec_dept")}:</strong> {img.recommended_department}</div>
+                  {img.recommended_action && (
+                    <div style={{ color: "var(--accent-teal)" }}><strong>{t("rep_rec_action")}:</strong> {img.recommended_action}</div>
+                  )}
+                </div>
+              </div>
+
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                 <strong>{t("aid_detected_edit")}</strong>
-                {typeof img.confidence === "number" && (
-                  <span className="badge badge-progress">{t("rep_confidence")}: {Math.round(img.confidence * 100)}%</span>
-                )}
               </div>
 
               <div className="form-group" style={{ marginBottom: 4 }}>
