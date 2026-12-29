@@ -1,5 +1,6 @@
 import React from "react";
 import { CheckCircle2, Clock } from "lucide-react";
+import { getStatusInfo } from "./Badges";
 import { useLanguage } from "../context/LanguageContext";
 
 const MILESTONES = [
@@ -23,28 +24,7 @@ const STAGE_ORDER = {
 };
 
 function formatStatusLabel(rawStatus, t) {
-  switch (rawStatus) {
-    case "Submitted":
-      return t("status_submitted");
-    case "Pending":
-      return t("stat_my_pending");
-    case "Under Review":
-      return t("status_under_review");
-    case "Assigned":
-      return t("status_assigned");
-    case "In Progress":
-      return t("status_in_progress");
-    case "Pending Verification":
-      return t("status_pending_verification");
-    case "Resolved":
-      return t("status_resolved");
-    case "Rejected":
-      return t("status_rejected");
-    case "Reopened":
-      return t("status_reopened");
-    default:
-      return rawStatus || "";
-  }
+  return rawStatus ? getStatusInfo(rawStatus, t).label : "";
 }
 
 function formatActorLabel(role, t) {

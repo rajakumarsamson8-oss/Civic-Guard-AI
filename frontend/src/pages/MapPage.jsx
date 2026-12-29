@@ -338,14 +338,14 @@ export default function MapPage() {
 
           <select className="form-select" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">{t("map_all_statuses")}</option>
-            <option value="Submitted">Submitted</option>
-            <option value="Pending">Pending</option>
-            <option value="Under Review">Under Review</option>
-            <option value="Assigned">Assigned</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Pending Verification">Pending Verification</option>
-            <option value="Resolved">Resolved</option>
-            <option value="Reopened">Reopened</option>
+            <option value="Submitted">{t("status_submitted")}</option>
+            <option value="Pending">{t("status_pending")}</option>
+            <option value="Under Review">{t("status_under_review")}</option>
+            <option value="Assigned">{t("status_assigned")}</option>
+            <option value="In Progress">{t("status_in_progress")}</option>
+            <option value="Pending Verification">{t("status_pending_verification")}</option>
+            <option value="Resolved">{t("status_resolved")}</option>
+            <option value="Reopened">{t("status_reopened")}</option>
           </select>
 
           <select className="form-select" aria-label="Filter by severity" value={severity} onChange={(e) => setSeverity(e.target.value)}>

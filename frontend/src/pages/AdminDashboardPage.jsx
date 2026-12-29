@@ -334,7 +334,7 @@ export default function AdminDashboardPage() {
               <select className="form-select" aria-label={t("adm_filter_all_status")} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                 <option value="">{t("adm_filter_all_status")}</option>
                 <option value="Submitted">{t("status_submitted")}</option>
-                <option value="Pending">{t("stat_my_pending")}</option>
+                <option value="Pending">{t("status_pending")}</option>
                 <option value="Under Review">{t("status_under_review")}</option>
                 <option value="Assigned">{t("status_assigned")}</option>
                 <option value="In Progress">{t("status_in_progress")}</option>
@@ -922,7 +922,7 @@ export default function AdminDashboardPage() {
                   <label className="form-label" htmlFor="admModalStatus">{t("adm_complaint_status")}</label>
                   <select id="admModalStatus" className="form-select" aria-label={t("adm_complaint_status")} value={formStatus} onChange={(e) => setFormStatus(e.target.value)}>
                     <option value="Submitted">{t("status_submitted")}</option>
-                    <option value="Pending">{t("stat_my_pending")}</option>
+                    <option value="Pending">{t("status_pending")}</option>
                     <option value="Under Review">{t("status_under_review")}</option>
                     <option value="Assigned">{t("status_assigned")}</option>
                     <option value="In Progress">{t("status_in_progress")}</option>

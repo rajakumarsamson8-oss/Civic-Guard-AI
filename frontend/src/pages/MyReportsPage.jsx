@@ -78,7 +78,7 @@ export default function MyReportsPage() {
               >
                 <option value="">{t("mr_all_statuses")}</option>
                 <option value="Submitted">{t("status_submitted")}</option>
-                <option value="Pending">{t("stat_my_pending")}</option>
+                <option value="Pending">{t("status_pending")}</option>
                 <option value="Under Review">{t("status_under_review")}</option>
                 <option value="Assigned">{t("status_assigned")}</option>
                 <option value="In Progress">{t("status_in_progress")}</option>
